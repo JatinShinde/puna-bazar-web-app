@@ -212,9 +212,6 @@ public class WhatsAppService {
                 List<Transaction> txs = transactionRepository.findByCustomerIdAndTransactionDate(customerId, targetDate);
                 if (txs != null && !txs.isEmpty()) {
                     latestTx = txs.get(0);
-                } else {
-                    List<Transaction> allTxs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(customerId);
-                    latestTx = allTxs.isEmpty() ? null : allTxs.get(0);
                 }
             } else {
                 List<Transaction> txs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(customerId);
@@ -295,28 +292,6 @@ public class WhatsAppService {
                 yeneVal = BigDecimal.ZERO;
             } else {
                 yeneVal = BigDecimal.ZERO;
-                deneVal = BigDecimal.ZERO;
-            }
-        } else if (latestLedger != null && latestLedger.getPreviousBalance() != null) {
-            if (latestLedger.getPreviousBalance().compareTo(BigDecimal.ZERO) > 0) {
-                yeneVal = latestLedger.getPreviousBalance();
-                deneVal = BigDecimal.ZERO;
-            } else if (latestLedger.getPreviousBalance().compareTo(BigDecimal.ZERO) < 0) {
-                deneVal = latestLedger.getPreviousBalance().abs();
-                yeneVal = BigDecimal.ZERO;
-            } else {
-                yeneVal = BigDecimal.ZERO;
-                deneVal = BigDecimal.ZERO;
-            }
-        } else if (customer != null && ((customer.getYene() != null && customer.getYene().compareTo(BigDecimal.ZERO) > 0) || (customer.getDene() != null && customer.getDene().compareTo(BigDecimal.ZERO) > 0))) {
-            yeneVal = customer.getYene() != null ? customer.getYene() : BigDecimal.ZERO;
-            deneVal = customer.getDene() != null ? customer.getDene() : BigDecimal.ZERO;
-        } else if (customer != null && customer.getMagilBaki() != null && customer.getMagilBaki().compareTo(BigDecimal.ZERO) != 0) {
-            if ("DENE".equalsIgnoreCase(customer.getBalanceType()) || customer.getMagilBaki().compareTo(BigDecimal.ZERO) < 0) {
-                deneVal = customer.getMagilBaki().abs();
-                yeneVal = BigDecimal.ZERO;
-            } else {
-                yeneVal = customer.getMagilBaki().abs();
                 deneVal = BigDecimal.ZERO;
             }
         } else {

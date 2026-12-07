@@ -202,11 +202,11 @@ public class CustomerService {
                 mobile,
                 city,
                 marketZone,
-                effectiveMagilBaki
+                BigDecimal.ZERO
         );
 
-        customer.setYene(yene);
-        customer.setDene(dene);
+        customer.setYene(BigDecimal.ZERO);
+        customer.setDene(BigDecimal.ZERO);
         if (request.getCommissionPercentage() != null) {
             customer.setCommissionRate(request.getCommissionPercentage());
         }
@@ -219,7 +219,7 @@ public class CustomerService {
         if (request.getPagarEnabled() != null) {
             customer.setPagarEnabled(request.getPagarEnabled());
         }
-        customer.setMagilBaki(magilBaki);
+        customer.setMagilBaki(BigDecimal.ZERO);
         customer.setBalanceType(balanceType);
         if (request.getMarketCodes() != null && !request.getMarketCodes().trim().isEmpty()) {
             customer.setMarketCodes(request.getMarketCodes().trim());
@@ -262,12 +262,6 @@ public class CustomerService {
         }
         if (request.getWeeklyShare30ProfitOnlyRate() != null) {
             customer.setWeeklyShare30ProfitOnlyRate(request.getWeeklyShare30ProfitOnlyRate());
-        }
-        if (request.getYene() != null) {
-            customer.setYene(request.getYene());
-        }
-        if (request.getDene() != null) {
-            customer.setDene(request.getDene());
         }
         if (request.getFarak() != null) {
             customer.setFarak(request.getFarak());
@@ -350,22 +344,10 @@ public class CustomerService {
         if (request.getWeeklyShare30ProfitOnlyRate() != null) {
             customer.setWeeklyShare30ProfitOnlyRate(request.getWeeklyShare30ProfitOnlyRate());
         }
-        if (request.getYene() != null) {
-            customer.setYene(request.getYene());
-            if (request.getYene().compareTo(java.math.BigDecimal.ZERO) == 0 && (request.getDene() == null || request.getDene().compareTo(java.math.BigDecimal.ZERO) == 0)) {
-                customer.setMagilBaki(java.math.BigDecimal.ZERO);
-            } else if (request.getYene().compareTo(java.math.BigDecimal.ZERO) > 0) {
-                customer.setMagilBaki(request.getYene());
-                customer.setBalanceType("YENE");
-            }
-        }
-        if (request.getDene() != null) {
-            customer.setDene(request.getDene());
-            if (request.getDene().compareTo(java.math.BigDecimal.ZERO) > 0) {
-                customer.setMagilBaki(request.getDene());
-                customer.setBalanceType("DENE");
-            }
-        }
+        customer.setYene(BigDecimal.ZERO);
+        customer.setDene(BigDecimal.ZERO);
+        customer.setMagilBaki(BigDecimal.ZERO);
+        customer.setPreviousBalance(BigDecimal.ZERO);
         if (request.getFarak() != null) {
             customer.setFarak(request.getFarak());
         }

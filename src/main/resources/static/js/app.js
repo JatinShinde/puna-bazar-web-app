@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentWeeklyDate = selectedDate || todayStr;
             if (weeklyPicker) weeklyPicker.value = currentWeeklyDate;
             updateWeeklyRangeBadge(currentWeeklyDate);
+            checkIfMarketAlreadyUploaded();
             loadDashboardMetrics(selectedDate);
             loadCustomers(document.getElementById('searchInput')?.value || '', getSelectedMarket(), selectedDate);
             if (currentSegment === 'weekly') {
@@ -277,22 +278,49 @@ function setTradeFormFieldsLocked(isLocked) {
     }
 }
 
+let checkUploadedSeq = 0;
 window.checkIfMarketAlreadyUploaded = async function() {
     const custId = document.getElementById('selectCustomer') ? document.getElementById('selectCustomer').value : '';
     const dateVal = document.getElementById('txDate') ? document.getElementById('txDate').value : '';
     const noticeEl = document.getElementById('alreadyUploadedNotice');
+    const yeneEl = document.getElementById('tradeYene');
+    const deneEl = document.getElementById('tradeDene');
+    const seq = ++checkUploadedSeq;
+
+    if (yeneEl) yeneEl.value = '0';
+    if (deneEl) deneEl.value = '0';
 
     if (!custId || !dateVal) {
         if (noticeEl) noticeEl.style.display = 'none';
         setTradeFormFieldsLocked(false);
+        if (typeof calculateMathPreview === 'function') calculateMathPreview();
         return false;
     }
 
     try {
         const res = await fetch(`/api/transactions/check-exists?customerId=${custId}&date=${dateVal}`);
+        if (seq !== checkUploadedSeq) return false;
         if (res.ok) {
             const data = await res.json();
             if (data && data.exists) {
+                try {
+                    const txRes = await fetch(`/api/transactions/customer/${custId}`);
+                    if (seq === checkUploadedSeq && txRes.ok) {
+                        const txList = await txRes.json();
+                        if (Array.isArray(txList)) {
+                            const matchedTx = txList.find(t => String(t.transactionDate || '').slice(0, 10) === dateVal);
+                            if (matchedTx) {
+                                const mb = parseFloat(matchedTx.magilBaki) || 0;
+                                if (yeneEl) yeneEl.value = mb > 0 ? String(mb) : '0';
+                                if (deneEl) deneEl.value = mb < 0 ? String(Math.abs(mb)) : '0';
+                            }
+                        }
+                    }
+                } catch (txErr) {
+                    console.warn('Could not load exact date Magil:', txErr);
+                }
+                if (seq !== checkUploadedSeq) return false;
+                if (typeof calculateMathPreview === 'function') calculateMathPreview();
                 if (noticeEl) noticeEl.style.display = 'block';
                 setTradeFormFieldsLocked(true);
                 return true;
@@ -302,6 +330,8 @@ window.checkIfMarketAlreadyUploaded = async function() {
         console.error('Error checking transaction existence:', err);
     }
 
+    if (seq !== checkUploadedSeq) return false;
+    if (typeof calculateMathPreview === 'function') calculateMathPreview();
     if (noticeEl) noticeEl.style.display = 'none';
     setTradeFormFieldsLocked(false);
     return false;

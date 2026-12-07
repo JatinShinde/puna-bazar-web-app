@@ -117,7 +117,9 @@ public class WeeklyReceiptService {
 
                 applyAggregatedDays(snap, agg);
                 applyWeeklySettingsFromCustomer(snap, c);
-                applyMagilAndFarakFromCustomer(snap, c);
+                snap.setMissPaymentAmount(c.getFarak() != null ? c.getFarak() : BigDecimal.ZERO);
+                snap.setMagilYene(BigDecimal.ZERO);
+                snap.setMagilDene(BigDecimal.ZERO);
                 snap.setIsManuallyEdited(false);
                 snap.setUpdatedAt(LocalDateTime.now());
 
@@ -153,13 +155,9 @@ public class WeeklyReceiptService {
                     s.setReceiptStyle(isDetailedWeeklyCustomer(customer) ? "DETAILED" : "STANDARD");
                     applyAggregatedDays(s, agg);
                     applyWeeklySettingsFromCustomer(s, customer);
-                    if (isPastWeek) {
-                        s.setMissPaymentAmount(agg.txFarakSum);
-                        s.setMagilYene(BigDecimal.ZERO);
-                        s.setMagilDene(BigDecimal.ZERO);
-                    } else {
-                        applyMagilAndFarakFromCustomer(s, customer);
-                    }
+                    s.setMissPaymentAmount(isPastWeek ? agg.txFarakSum : (customer.getFarak() != null ? customer.getFarak() : BigDecimal.ZERO));
+                    s.setMagilYene(BigDecimal.ZERO);
+                    s.setMagilDene(BigDecimal.ZERO);
                     return s;
                 });
 
@@ -262,22 +260,6 @@ public class WeeklyReceiptService {
             if (updateDto.getFarak() != null) {
                 customer.setFarak(snap.getMissPaymentAmount());
             }
-            if (updateDto.getYene() != null) {
-                customer.setYene(snap.getMagilYene());
-                if (snap.getMagilYene().compareTo(BigDecimal.ZERO) > 0) {
-                    customer.setMagilBaki(snap.getMagilYene());
-                    customer.setBalanceType("YENE");
-                } else if (snap.getMagilDene().compareTo(BigDecimal.ZERO) == 0) {
-                    customer.setMagilBaki(BigDecimal.ZERO);
-                }
-            }
-            if (updateDto.getDene() != null) {
-                customer.setDene(snap.getMagilDene());
-                if (snap.getMagilDene().compareTo(BigDecimal.ZERO) > 0) {
-                    customer.setMagilBaki(snap.getMagilDene());
-                    customer.setBalanceType("DENE");
-                }
-            }
             customerRepository.save(customer);
         }
 
@@ -366,24 +348,42 @@ public class WeeklyReceiptService {
         s.setWeeklyShare30ProfitOnlyRate(c.getWeeklyShare30ProfitOnlyRate());
     }
 
-    private void applyMagilAndFarakFromCustomer(WeeklySnapshot s, Customer c) {
-        s.setMissPaymentAmount(c.getFarak() != null ? c.getFarak() : BigDecimal.ZERO);
-
-        BigDecimal magilYeneVal = BigDecimal.ZERO;
-        BigDecimal magilDeneVal = BigDecimal.ZERO;
-        if (c.getYene() != null && c.getYene().compareTo(BigDecimal.ZERO) > 0) {
-            magilYeneVal = c.getYene();
-        } else if (c.getDene() != null && c.getDene().compareTo(BigDecimal.ZERO) > 0) {
-            magilDeneVal = c.getDene();
-        } else if (c.getMagilBaki() != null && c.getMagilBaki().compareTo(BigDecimal.ZERO) > 0) {
-            if ("DENE".equalsIgnoreCase(c.getBalanceType())) {
-                magilDeneVal = c.getMagilBaki();
-            } else {
-                magilYeneVal = c.getMagilBaki();
+    @Transactional
+    public void cleanupStaleMagilStateOnStartup() {
+        List<Customer> allCustomers = customerRepository.findAll();
+        List<Customer> dirtyCustomers = new ArrayList<>();
+        if (allCustomers != null) {
+            for (Customer c : allCustomers) {
+                boolean hasYene = c.getYene() != null && c.getYene().compareTo(BigDecimal.ZERO) != 0;
+                boolean hasDene = c.getDene() != null && c.getDene().compareTo(BigDecimal.ZERO) != 0;
+                boolean hasMagil = c.getMagilBaki() != null && c.getMagilBaki().compareTo(BigDecimal.ZERO) != 0;
+                boolean hasPrev = c.getPreviousBalance() != null && c.getPreviousBalance().compareTo(BigDecimal.ZERO) != 0;
+                if (hasYene || hasDene || hasMagil || hasPrev) {
+                    c.setYene(BigDecimal.ZERO);
+                    c.setDene(BigDecimal.ZERO);
+                    c.setMagilBaki(BigDecimal.ZERO);
+                    c.setPreviousBalance(BigDecimal.ZERO);
+                    dirtyCustomers.add(c);
+                }
             }
         }
-        s.setMagilYene(magilYeneVal);
-        s.setMagilDene(magilDeneVal);
+        if (!dirtyCustomers.isEmpty()) {
+            customerRepository.saveAll(dirtyCustomers);
+        }
+
+        LocalDate currentWeekMonday = LocalDate.now().with(DayOfWeek.MONDAY);
+        List<WeeklySnapshot> currentSnaps = weeklySnapshotRepository.findByWeekStartDate(currentWeekMonday);
+        if (currentSnaps != null && !currentSnaps.isEmpty()) {
+            List<WeeklySnapshot> uneditedCurrent = new ArrayList<>();
+            for (WeeklySnapshot snap : currentSnaps) {
+                if (!Boolean.TRUE.equals(snap.getIsManuallyEdited())) {
+                    uneditedCurrent.add(snap);
+                }
+            }
+            if (!uneditedCurrent.isEmpty()) {
+                weeklySnapshotRepository.deleteAll(uneditedCurrent);
+            }
+        }
     }
 
     private void recalculateAndFormatSnapshot(Customer c,
