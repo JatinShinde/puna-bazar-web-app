@@ -379,15 +379,13 @@
                         <thead>
                             <tr>
                                 <th>Customer Name</th>
-                                <th>City / Market</th>
-                                <th>Mobile</th>
                                 <th>Today's Profit / Loss</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
                         <tbody id="customerTableBody">
                             <tr>
-                                <td colspan="5" style="text-align: center; color: var(--text-muted);">Loading active
+                                <td colspan="3" style="text-align: center; color: var(--text-muted);">Loading active
                                     trade ledgers...</td>
                             </tr>
                         </tbody>
@@ -1009,7 +1007,7 @@
             if (tbody) {
                 tbody.innerHTML = '';
                 if (data.length === 0) {
-                    tbody.innerHTML = '<tr class="daily-empty-row"><td colspan="5" style="text-align: center; color: #64748b; font-weight: 700; padding: 1rem;">No active market ledgers found.</td></tr>';
+                    tbody.innerHTML = '<tr class="daily-empty-row"><td colspan="3" style="text-align: center; color: #64748b; font-weight: 700; padding: 1rem;">No active market ledgers found.</td></tr>';
                     return;
                 }
                 let totalTodayNet = 0;
@@ -1020,11 +1018,6 @@
                     totalTodayNet += todayNet;
                     const balColor = todayNet === 0 ? '#64748b' : (todayNet < 0 ? '#b91c1c' : '#047857');
                     const formattedNet = (todayNet < 0 ? '₹-' + Math.abs(todayNet).toFixed(2) : '₹' + todayNet.toFixed(2));
-                    const cityDisplay = c.city || c.marketZone || 'General';
-                    const hasMobile = c.mobileNumber && c.mobileNumber.trim();
-                    const mobileDisplay = hasMobile
-                        ? `<span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;">📱 ${c.mobileNumber}</span>`
-                        : `<span style="color: #64748b; font-weight: 700;">-</span>`;
                     const subInfo = (c.marketZone || c.city) ? `${c.marketZone || c.city} • (${c.marketCodes || 'PO,PC'})` : `(${c.marketCodes || 'PO,PC'})`;
                     const cleanName = (c.name || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
 
@@ -1033,8 +1026,6 @@
                             <strong style="color: #0f172a; font-weight: 800; font-size: 0.95rem;">${c.name}</strong>
                             <div style="font-size: 0.78rem; color: #475569; font-weight: 600;">${subInfo}</div>
                         </td>
-                        <td><span class="chip" style="margin: 0; background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; font-weight: 700;">${cityDisplay}</span></td>
-                        <td>${mobileDisplay}</td>
                         <td style="font-weight: 800; font-size: 0.95rem; color: ${balColor};">${formattedNet}</td>
                         <td>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -1062,7 +1053,7 @@
                     const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
                     tfoot.innerHTML = `
                         <tr style="background: #0f172a; border-top: 2px solid #334155;">
-                            <td colspan="3" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
+                            <td colspan="1" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
                                 📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
                             </td>
                             <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
@@ -1086,7 +1077,7 @@
         })();
     </script>
     <!-- Main JavaScript Bundle -->
-    <script src="/js/app.js?v=2.0.7"></script>
+    <script src="/js/app.js?v=2.0.8"></script>
 </body>
 
 </html>

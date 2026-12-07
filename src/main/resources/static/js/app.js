@@ -572,7 +572,7 @@ function updateDailyFooterSummary(totalTodayNet) {
 
     tfoot.innerHTML = `
         <tr style="background: #0f172a; border-top: 2px solid #334155;">
-            <td colspan="3" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
+            <td colspan="1" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
                 📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
             </td>
             <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
@@ -589,7 +589,7 @@ function renderCustomerTable(list) {
     tbody.innerHTML = '';
 
     if (!list || list.length === 0) {
-        tbody.innerHTML = '<tr class="daily-empty-row"><td colspan="5" style="text-align: center; color: #64748b; font-weight: 700; padding: 1rem;">No matching customers found.</td></tr>';
+        tbody.innerHTML = '<tr class="daily-empty-row"><td colspan="3" style="text-align: center; color: #64748b; font-weight: 700; padding: 1rem;">No matching customers found.</td></tr>';
         updateDailyFooterSummary(0);
         return;
     }
@@ -603,11 +603,6 @@ function renderCustomerTable(list) {
         totalTodayNet += todayNet;
         const balColor = todayNet === 0 ? '#64748b' : (todayNet < 0 ? '#b91c1c' : '#047857');
         const formattedNet = (todayNet < 0 ? '₹-' + Math.abs(todayNet).toFixed(2) : '₹' + todayNet.toFixed(2));
-        const cityDisplay = c.city || c.marketZone || 'General';
-        const hasMobile = c.mobileNumber && c.mobileNumber.trim();
-        const mobileDisplay = hasMobile
-            ? `<span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;">📱 ${escapeHtml(c.mobileNumber)}</span>`
-            : `<span style="color: #64748b; font-weight: 700;">-</span>`;
         const subInfo = (c.marketZone || c.city) ? `${escapeHtml(c.marketZone || c.city)} • (${escapeHtml(c.marketCodes || 'PO,PC')})` : `(${escapeHtml(c.marketCodes || 'PO,PC')})`;
 
         tr.innerHTML = `
@@ -615,8 +610,6 @@ function renderCustomerTable(list) {
                 <strong style="color: #0f172a; font-weight: 800; font-size: 0.95rem;">${escapeHtml(c.name)}</strong>
                 <div style="font-size: 0.78rem; color: #475569; font-weight: 600;">${subInfo}</div>
             </td>
-            <td><span class="chip" style="margin: 0; background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; font-weight: 700;">${escapeHtml(cityDisplay)}</span></td>
-            <td>${mobileDisplay}</td>
             <td style="font-weight: 800; font-size: 0.95rem; color: ${balColor};">${formattedNet}</td>
             <td>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
