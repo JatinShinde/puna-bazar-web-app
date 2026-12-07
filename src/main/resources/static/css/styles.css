@@ -686,3 +686,72 @@ tr:hover td {
     color: #ef4444 !important;
 }
 
+/* ==========================================================================
+   WEEKLY CHART THEME (Dark Header/Footer + Crisp White & Bold Body)
+   Scoped strictly to #weeklyChartContainer
+   ========================================================================== */
+#weeklyChartContainer #weeklySelectorBar {
+    background: #0f172a !important;
+    border: 1.5px solid #1e293b !important;
+}
+
+#weeklyChartContainer table {
+    background: #ffffff;
+    border-radius: 0.85rem;
+    overflow: hidden;
+    border: 1.5px solid #1e293b;
+}
+
+#weeklyChartContainer thead th {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+    font-weight: 800 !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    padding: 0.85rem 0.75rem !important;
+}
+
+#weeklyChartContainer tbody tr.weekly-group-header-row,
+#weeklyChartContainer tbody tr.weekly-group-header-row:hover td {
+    background: #0f172a !important;
+}
+
+#weeklyChartContainer tbody tr.weekly-group-header-row td {
+    background: #0f172a !important;
+    border-top: 2px solid #1e293b !important;
+    border-bottom: 1.5px solid #1e293b !important;
+    color: #38bdf8 !important;
+}
+
+#weeklyChartContainer tbody tr.weekly-data-row td {
+    background: #ffffff;
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 0.85rem 0.75rem;
+}
+
+#weeklyChartContainer tbody tr.weekly-data-row.weekly-row-alt td {
+    background: #f1f5f9;
+}
+
+#weeklyChartContainer tbody tr.weekly-data-row:hover td {
+    background: #e2e8f0 !important;
+}
+
+#weeklyChartContainer tbody tr.weekly-empty-row td {
+    background: #ffffff;
+    color: #64748b !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+
+#weeklyChartContainer tbody tr.weekly-group-total-row td,
+#weeklyChartContainer tbody tr.weekly-group-total-row:hover td {
+    background: #0f172a !important;
+    border-top: 2px solid #334155 !important;
+    border-bottom: 2px solid #1e293b !important;
+}
+
+#weeklyChartContainer tfoot#weeklyTableFoot tr td,
+#weeklyChartContainer tfoot#weeklyTableFoot tr:hover td {
+    background: #0f172a !important;
+    border-top: 2px solid #334155 !important;
+}
+
