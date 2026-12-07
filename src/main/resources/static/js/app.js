@@ -497,6 +497,11 @@ async function loadDashboardMetrics(targetDate = null) {
         if (plIcon) {
             plIcon.textContent = plStatus === 'PROFIT' ? '📈' : '📉';
         }
+
+        if (typeof updateDailyFooterSummary === 'function' && (!customersData || customersData.length === 0)) {
+            const signedPl = plStatus === 'LOSS' ? -plVal : plVal;
+            updateDailyFooterSummary(signedPl);
+        }
     } catch (err) {
         console.error('Failed to load KPI metrics:', err);
     }
@@ -555,19 +560,47 @@ function populateCustomerDropdown(list) {
     select.value = currentVal;
 }
 
+function updateDailyFooterSummary(totalTodayNet) {
+    const tfoot = document.getElementById('customerTableFoot');
+    if (!tfoot) return;
+    const netVal = parseFloat(totalTodayNet) || 0;
+    const isProf = netVal >= 0;
+    const plAbs = Math.abs(netVal);
+    const badgeBg = isProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
+    const badgeColor = isProf ? '#34d399' : '#f87171';
+    const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
+
+    tfoot.innerHTML = `
+        <tr style="background: #0f172a; border-top: 2px solid #334155;">
+            <td colspan="3" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
+                📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
+            </td>
+            <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
+                <span style="display: inline-block; padding: 0.4rem 0.85rem; border-radius: 0.6rem; font-weight: 800; font-size: 0.9rem; background: ${badgeBg}; color: ${badgeColor}; border: ${badgeBorder};">
+                    ${isProf ? '📈 TODAY\'S PROFIT' : '📉 TODAY\'S LOSS'}: ₹${plAbs.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                </span>
+            </td>
+        </tr>
+    `;
+}
+
 function renderCustomerTable(list) {
     const tbody = document.getElementById('customerTableBody');
     tbody.innerHTML = '';
 
     if (!list || list.length === 0) {
         tbody.innerHTML = '<tr class="daily-empty-row"><td colspan="5" style="text-align: center; color: #64748b; font-weight: 700; padding: 1rem;">No matching customers found.</td></tr>';
+        updateDailyFooterSummary(0);
         return;
     }
+
+    let totalTodayNet = 0;
 
     list.forEach((c, idx) => {
         const tr = document.createElement('tr');
         tr.className = idx % 2 === 1 ? 'daily-data-row daily-row-alt' : 'daily-data-row';
-        const todayNet = c.todayNet != null ? c.todayNet : 0;
+        const todayNet = parseFloat(c.todayNet) || 0;
+        totalTodayNet += todayNet;
         const balColor = todayNet === 0 ? '#64748b' : (todayNet < 0 ? '#b91c1c' : '#047857');
         const formattedNet = (todayNet < 0 ? '₹-' + Math.abs(todayNet).toFixed(2) : '₹' + todayNet.toFixed(2));
         const cityDisplay = c.city || c.marketZone || 'General';
@@ -602,28 +635,7 @@ function renderCustomerTable(list) {
         tbody.appendChild(tr);
     });
 
-    const tfoot = document.getElementById('customerTableFoot');
-    if (tfoot) {
-        const plVal = latestDashboardData ? (parseFloat(latestDashboardData.todayProfitLoss) || 0) : 0;
-        const plStatus = latestDashboardData ? (latestDashboardData.todayProfitLossStatus || 'PROFIT') : 'PROFIT';
-        const isProf = plStatus === 'PROFIT';
-        const badgeBg = isProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
-        const badgeColor = isProf ? '#34d399' : '#f87171';
-        const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
-
-        tfoot.innerHTML = `
-            <tr style="background: #0f172a; border-top: 2px solid #334155;">
-                <td colspan="3" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
-                    📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
-                </td>
-                <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
-                    <span style="display: inline-block; padding: 0.4rem 0.85rem; border-radius: 0.6rem; font-weight: 800; font-size: 0.9rem; background: ${badgeBg}; color: ${badgeColor}; border: ${badgeBorder};">
-                        ${isProf ? '📈 TODAY\'S PROFIT' : '📉 TODAY\'S LOSS'}: ₹${plVal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
-                    </span>
-                </td>
-            </tr>
-        `;
-    }
+    updateDailyFooterSummary(totalTodayNet);
 }
 
 let currentSegment = 'daily';
