@@ -825,3 +825,268 @@ tr:hover td {
     opacity: 0.92;
 }
 
+.weekly-table-scroll {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ==========================================================================
+   MOBILE RESPONSIVE LAYOUT (Strictly <= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+    html,
+    body {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    body {
+        padding-bottom: 1.5rem;
+    }
+
+    .container,
+    .main-grid,
+    .left-panel,
+    .right-panel,
+    .card,
+    #dailyChartContainer,
+    #weeklyChartContainer {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    .container {
+        margin: 0.75rem auto;
+        padding: 0 10px;
+    }
+
+    .main-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.85rem;
+    }
+
+    .card {
+        padding: 0.9rem;
+        border-radius: 1rem;
+        margin-bottom: 0;
+    }
+
+    #tradeEntryCard.is-collapsed {
+        padding: 0.85rem 1rem;
+    }
+
+    .card-title {
+        font-size: 1.02rem;
+        margin-bottom: 0.85rem;
+        gap: 0.5rem;
+    }
+
+    /* 2-Row Mobile Navbar */
+    header.navbar,
+    .navbar {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 12px;
+        align-items: center;
+    }
+
+    .navbar .brand {
+        order: 1;
+        flex: 1 1 auto;
+        min-width: 0;
+        gap: 0.45rem;
+    }
+
+    .navbar .brand-logo {
+        font-size: 1.3rem;
+        line-height: 1;
+    }
+
+    .navbar .brand-text h2 {
+        font-size: 0.85rem;
+        white-space: nowrap;
+    }
+
+    .navbar .brand-text p {
+        display: none;
+    }
+
+    .navbar .nav-actions {
+        display: contents !important;
+    }
+
+    .navbar .user-badge {
+        order: 2;
+        padding: 4px 8px;
+        font-size: 11px;
+        white-space: nowrap;
+        max-width: 145px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .navbar #navLogoutBtn,
+    .navbar .btn-logout {
+        order: 3;
+        padding: 4px 8px;
+        font-size: 11px;
+        white-space: nowrap;
+        border-radius: 0.55rem;
+    }
+
+    .navbar #btnOpenUserAccess {
+        order: 4;
+        flex: 1 1 calc(46% - 4px);
+        justify-content: center;
+        white-space: nowrap;
+        padding: 6px 8px !important;
+        font-size: 11px !important;
+        min-width: 0;
+    }
+
+    .navbar .global-date-container {
+        order: 5;
+        flex: 1 1 calc(54% - 4px);
+        justify-content: space-between;
+        padding: 4px 8px !important;
+        min-width: 0;
+        gap: 4px !important;
+    }
+
+    .navbar .global-date-container label {
+        font-size: 11px !important;
+    }
+
+    .navbar #globalDatePicker {
+        font-size: 11px !important;
+        padding: 3px 5px !important;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    /* Compact 2-Column KPI Summary Grid */
+    .kpi-grid,
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 1rem;
+    }
+
+    .kpi-card {
+        padding: 10px;
+        gap: 8px;
+        border-radius: 0.9rem;
+        min-width: 0;
+    }
+
+    #kpiGeneratedReceiptsCard {
+        grid-column: 1 / -1;
+    }
+
+    #receiptsDropdownMenu {
+        min-width: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .kpi-icon {
+        width: 34px;
+        height: 34px;
+        font-size: 1rem;
+        border-radius: 0.65rem;
+    }
+
+    .kpi-data {
+        min-width: 0;
+    }
+
+    .kpi-data h3 {
+        font-size: 0.64rem;
+        margin-bottom: 0.15rem;
+    }
+
+    .kpi-data .value {
+        font-size: 1.05rem;
+        word-break: break-word;
+    }
+
+    .kpi-sub-row {
+        gap: 4px;
+        font-size: 0.64rem;
+        margin-top: 0.25rem;
+    }
+
+    .sub-badge {
+        padding: 0.12rem 0.35rem;
+    }
+
+    /* Compact Daily & Weekly Tables on Mobile */
+    #dailyChartContainer {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #dailyChartContainer thead th {
+        padding: 8px 6px !important;
+        font-size: 11px !important;
+    }
+
+    #dailyChartContainer tbody tr.daily-data-row td {
+        padding: 8px 6px !important;
+        font-size: 12px !important;
+    }
+
+    #dailyChartContainer tbody tr.daily-data-row td:last-child > div {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        gap: 4px !important;
+        align-items: center;
+    }
+
+    #dailyChartContainer tbody tr.daily-data-row td:last-child button {
+        padding: 5px 7px !important;
+        font-size: 11px !important;
+        white-space: nowrap;
+        border-radius: 0.45rem !important;
+    }
+
+    #dailyChartContainer tfoot#customerTableFoot tr td {
+        padding: 8px 6px !important;
+        font-size: 12px !important;
+    }
+
+    #dailyChartContainer tfoot#customerTableFoot tr td span {
+        font-size: 11.5px !important;
+        padding: 4px 8px !important;
+    }
+
+    #weeklyChartContainer {
+        overflow-x: hidden;
+    }
+
+    #weeklyChartContainer .weekly-table-scroll {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #weeklyChartContainer #weeklySelectorBar {
+        padding: 8px !important;
+        gap: 6px !important;
+    }
+
+    #weeklyChartContainer #weeklySelectorBar button {
+        font-size: 11px !important;
+        padding: 4px 7px !important;
+    }
+
+    #weeklyChartContainer thead th,
+    #weeklyChartContainer tbody td,
+    #weeklyChartContainer tfoot td {
+        white-space: nowrap;
+    }
+}
+

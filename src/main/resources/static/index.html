@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="/css/styles.css?v=1.1.0">
+    <link rel="stylesheet" href="/css/styles.css?v=1.1.1">
     <script>
         function openModal(id) {
             const el = document.getElementById(id);
@@ -413,30 +413,32 @@
                                 style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); padding: 0.22rem 0.6rem; border-radius: 9999px; font-size: 0.78rem; font-weight: 800;">--</span>
                         </div>
                     </div>
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Market / Customer</th>
-                                <th style="text-align: center;">MON</th>
-                                <th style="text-align: center;">TUE</th>
-                                <th style="text-align: center;">WED</th>
-                                <th style="text-align: center;">THU</th>
-                                <th style="text-align: center;">FRI</th>
-                                <th style="text-align: center;">SAT</th>
-                                <th style="text-align: center;">SUN</th>
-                                <th style="text-align: right;">TODAY'S PROFIT</th>
-                                <th style="text-align: right;">WEEKLY NET</th>
-                                <th style="text-align: center;">ACTIONS</th>
-                            </tr>
-                        </thead>
-                        <tbody id="weeklyTableBody">
-                            <tr>
-                                <td colspan="11" style="text-align: center; color: var(--text-muted);">Loading weekly
-                                    market receipts...</td>
-                            </tr>
-                        </tbody>
-                        <tfoot id="weeklyTableFoot"></tfoot>
-                    </table>
+                    <div class="weekly-table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Market / Customer</th>
+                                    <th style="text-align: center;">MON</th>
+                                    <th style="text-align: center;">TUE</th>
+                                    <th style="text-align: center;">WED</th>
+                                    <th style="text-align: center;">THU</th>
+                                    <th style="text-align: center;">FRI</th>
+                                    <th style="text-align: center;">SAT</th>
+                                    <th style="text-align: center;">SUN</th>
+                                    <th style="text-align: right;">TODAY'S PROFIT</th>
+                                    <th style="text-align: right;">WEEKLY NET</th>
+                                    <th style="text-align: center;">ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="weeklyTableBody">
+                                <tr>
+                                    <td colspan="11" style="text-align: center; color: var(--text-muted);">Loading weekly
+                                        market receipts...</td>
+                                </tr>
+                            </tbody>
+                            <tfoot id="weeklyTableFoot"></tfoot>
+                        </table>
+                    </div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem; text-align: right;">
                         ℹ️ Weekly chart daily totals strictly match the daily section Today's Profit / Loss.
                     </div>
