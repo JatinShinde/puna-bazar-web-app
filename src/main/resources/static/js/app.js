@@ -342,6 +342,10 @@ function updateInputFieldsVisibility(receiptStyle) {
         if (document.getElementById('btnSaveCust')) document.getElementById('btnSaveCust').textContent = '💾 Save Customer Profile';
         document.getElementById('newCustomerForm').reset();
 
+        populateMarketGroupSelect('custMarketGroup', 'SY');
+        if (document.getElementById('custNewMarketGroupContainer')) document.getElementById('custNewMarketGroupContainer').style.display = 'none';
+        if (document.getElementById('custNewMarketGroup')) document.getElementById('custNewMarketGroup').value = '';
+
         if (document.getElementById('custEnableComm')) document.getElementById('custEnableComm').checked = false;
         if (document.getElementById('custCommission')) document.getElementById('custCommission').value = '10.00';
         if (document.getElementById('custCommContainer')) document.getElementById('custCommContainer').style.display = 'none';
@@ -754,14 +758,21 @@ function renderWeeklyTable(list) {
         return;
     }
 
-    const groups = ['SY', 'MY', 'UB'];
-    const groupedItems = { SY: [], MY: [], UB: [] };
+    const groupedItems = {};
 
     filtered.forEach(item => {
         let g = (item.marketGroup || 'SY').toUpperCase().trim();
+        if (!g) g = 'SY';
         if (!groupedItems[g]) groupedItems[g] = [];
         groupedItems[g].push(item);
     });
+
+    const preferredOrder = ['SY', 'MY', 'UB'];
+    const presentKeys = Object.keys(groupedItems);
+    const groups = [
+        ...preferredOrder.filter(k => presentKeys.includes(k)),
+        ...presentKeys.filter(k => !preferredOrder.includes(k)).sort()
+    ];
 
     let sumTodaysProfit = 0;
     let sumTotalWeeklyNet = 0;
@@ -1100,8 +1111,8 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
     const headerHeight = 86 * scale;
     const tableHeaderHeight = 46 * scale;
     const rowHeight = 56 * scale;
-    const footerHeight = 64 * scale;
-    const bottomPad = 18 * scale;
+    const footerHeight = 66 * scale;
+    const bottomPad = 0;
 
     const canvasHeight = Math.ceil(
         headerHeight + tableHeaderHeight + (activeItems.length * rowHeight) + footerHeight + bottomPad
@@ -1115,41 +1126,36 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
 
     ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-    // 1. Dark Slate Outer Background
-    ctx.fillStyle = '#0b1120';
+    // 1. Crisp Pure White Outer Body Card
+    ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, 0, 0, canvasWidth, canvasHeight, cornerRadius);
     ctx.fill();
 
-    // Outer subtle cyan-slate border
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-    ctx.lineWidth = 3 * scale;
-    drawRoundedRect(ctx, 1.5 * scale, 1.5 * scale, canvasWidth - 3 * scale, canvasHeight - 3 * scale, cornerRadius);
-    ctx.stroke();
-
-    // 2. Top Header Banner
+    // 2. Top Header Banner (Dark Navy #0b1120 / #0f172a)
     ctx.save();
     ctx.beginPath();
-    drawRoundedRect(ctx, 1.5 * scale, 1.5 * scale, canvasWidth - 3 * scale, headerHeight, cornerRadius);
+    drawRoundedRect(ctx, 0, 0, canvasWidth, headerHeight + cornerRadius, cornerRadius);
     ctx.clip();
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvasWidth, headerHeight + cornerRadius);
+    ctx.fillRect(0, 0, canvasWidth, headerHeight);
 
-    // Group Title Badge (Left)
+    // Group Title (Sky-Blue Bold #38bdf8)
     ctx.fillStyle = '#38bdf8';
     ctx.font = `800 ${22 * scale}px ${fontStack}`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`📁 GROUP: ${groupCode} — WEEKLY SUMMARY`, paddingX + (4 * scale), headerHeight / 2 - (10 * scale));
+    ctx.fillText(`📁 GROUP: ${groupCode} — WEEKLY SUMMARY`, paddingX + (4 * scale), headerHeight / 2 - (11 * scale));
 
+    // Active Markets Subtitle (Muted Light Gray #94a3b8)
     ctx.fillStyle = '#94a3b8';
     ctx.font = `700 ${13 * scale}px ${fontStack}`;
     ctx.fillText(
         `${activeItems.length} Active ${activeItems.length === 1 ? 'Market' : 'Markets'}`,
         paddingX + (4 * scale),
-        headerHeight / 2 + (16 * scale)
+        headerHeight / 2 + (15 * scale)
     );
 
-    // Date Range Pill (Right)
+    // Right Date Range Pill (#0f172a fill, #38bdf8 border, #ffffff bold text)
     const dateText = `DATE: ${dateRangeStr}`;
     ctx.font = `800 ${15 * scale}px ${fontStack}`;
     const dateTextWidth = ctx.measureText(dateText).width;
@@ -1158,48 +1164,40 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
     const pillX = canvasWidth - paddingX - pillWidth;
     const pillY = (headerHeight - pillHeight) / 2;
 
-    ctx.fillStyle = '#1e293b';
+    ctx.fillStyle = '#0b1120';
     ctx.strokeStyle = '#38bdf8';
-    ctx.lineWidth = 1.75 * scale;
+    ctx.lineWidth = 2 * scale;
     drawRoundedRect(ctx, pillX, pillY, pillWidth, pillHeight, 18 * scale);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(dateText, pillX + pillWidth / 2, pillY + pillHeight / 2 + (0.5 * scale));
     ctx.restore();
 
-    // Header bottom divider
-    ctx.beginPath();
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2 * scale;
-    ctx.moveTo(paddingX, headerHeight);
-    ctx.lineTo(canvasWidth - paddingX, headerHeight);
-    ctx.stroke();
-
     // Column geometry (total width = 1232 inside 1280 with 24px side padding)
     const xStart = paddingX;
     const cols = {
-        market:   { x: xStart,               w: 224 * scale, align: 'left'   },
-        mon:      { x: xStart + 224 * scale, w: 98 * scale,  align: 'center' },
-        tue:      { x: xStart + 322 * scale, w: 98 * scale,  align: 'center' },
-        wed:      { x: xStart + 420 * scale, w: 98 * scale,  align: 'center' },
-        thu:      { x: xStart + 518 * scale, w: 98 * scale,  align: 'center' },
-        fri:      { x: xStart + 616 * scale, w: 98 * scale,  align: 'center' },
-        sat:      { x: xStart + 714 * scale, w: 98 * scale,  align: 'center' },
-        sun:      { x: xStart + 812 * scale, w: 98 * scale,  align: 'center' },
-        profit:   { x: xStart + 910 * scale, w: 156 * scale, align: 'right'  },
-        weekly:   { x: xStart + 1066 * scale, w: 166 * scale, align: 'right' }
+        market:   { x: xStart,                w: 224 * scale, align: 'left'   },
+        mon:      { x: xStart + 224 * scale,  w: 98 * scale,  align: 'center' },
+        tue:      { x: xStart + 322 * scale,  w: 98 * scale,  align: 'center' },
+        wed:      { x: xStart + 420 * scale,  w: 98 * scale,  align: 'center' },
+        thu:      { x: xStart + 518 * scale,  w: 98 * scale,  align: 'center' },
+        fri:      { x: xStart + 616 * scale,  w: 98 * scale,  align: 'center' },
+        sat:      { x: xStart + 714 * scale,  w: 98 * scale,  align: 'center' },
+        sun:      { x: xStart + 812 * scale,  w: 98 * scale,  align: 'center' },
+        profit:   { x: xStart + 910 * scale,  w: 156 * scale, align: 'right'  },
+        weekly:   { x: xStart + 1066 * scale, w: 166 * scale, align: 'right'  }
     };
 
-    // 3. Table Header Row
+    // 3. Table Column Header Strip (Light Cool Slate #e2e8f0 with #334155 bold text)
     const thY = headerHeight;
-    ctx.fillStyle = 'rgba(30, 41, 59, 0.7)';
-    ctx.fillRect(paddingX, thY, canvasWidth - 2 * paddingX, tableHeaderHeight);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(0, thY, canvasWidth, tableHeaderHeight);
 
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#334155';
     ctx.font = `800 ${12 * scale}px ${fontStack}`;
     ctx.textBaseline = 'middle';
     const thMidY = thY + tableHeaderHeight / 2;
@@ -1224,10 +1222,10 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
     drawColHeader(cols.weekly, 'WEEKLY NET');
 
     ctx.beginPath();
-    ctx.strokeStyle = '#334155';
+    ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 1.5 * scale;
-    ctx.moveTo(paddingX, thY + tableHeaderHeight);
-    ctx.lineTo(canvasWidth - paddingX, thY + tableHeaderHeight);
+    ctx.moveTo(0, thY + tableHeaderHeight);
+    ctx.lineTo(canvasWidth, thY + tableHeaderHeight);
     ctx.stroke();
 
     const fitText = (text, maxWidth) => {
@@ -1240,7 +1238,7 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
         return s + '…';
     };
 
-    const drawDayOrProfitCell = (col, val, midY, isBold = true) => {
+    const drawLightBodyCell = (col, val, midY, isBold = true) => {
         const num = Number(val) || 0;
         let tx = col.x + col.w / 2;
         if (col.align === 'right') tx = col.x + col.w - 10 * scale;
@@ -1254,16 +1252,16 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
             return;
         }
         const isPos = num >= 0;
-        ctx.fillStyle = isPos ? '#34d399' : '#f87171';
+        ctx.fillStyle = isPos ? '#047857' : '#b91c1c';
         ctx.font = `${isBold ? '700' : '600'} ${13 * scale}px ${fontStack}`;
         const label = `₹${Math.abs(num).toLocaleString('en-IN')} ${isPos ? 'y' : 'd'}`;
         ctx.fillText(fitText(label, col.w - 10 * scale), tx, midY);
     };
 
-    const drawWeeklyNetCell = (col, val, rowTopY, rHeight, explicitStatus = null) => {
+    const drawLightWeeklyNetCell = (col, val, rowTopY, rHeight, explicitStatus = null) => {
         const num = Number(val) || 0;
         const isPos = explicitStatus ? (explicitStatus !== 'DENE') : (num >= 0);
-        const color = isPos ? '#34d399' : '#f87171';
+        const color = isPos ? '#047857' : '#b91c1c';
         const suffix = isPos ? 'yeṇe' : 'dene';
         const tx = col.x + col.w - 10 * scale;
 
@@ -1277,37 +1275,37 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
         ctx.fillText(suffix, tx, rowTopY + rHeight * 0.68);
     };
 
-    // 4. Render Active Market Rows
+    // 4. Render Active Market Rows (Pure White #ffffff & Light Cool Gray #f1f5f9)
     let currentY = thY + tableHeaderHeight;
     activeItems.forEach((item, idx) => {
-        ctx.fillStyle = idx % 2 === 0 ? '#0f172a' : '#131c31';
-        ctx.fillRect(paddingX, currentY, canvasWidth - 2 * paddingX, rowHeight);
+        ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f1f5f9';
+        ctx.fillRect(0, currentY, canvasWidth, rowHeight);
 
         const rowMidY = currentY + rowHeight / 2;
 
-        // Market / Customer Name & Subtitle
+        // Market / Customer Name (#0f172a) & Subtitle (#475569)
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         const nameX = cols.market.x + 10 * scale;
         const maxNameW = cols.market.w - 18 * scale;
 
-        ctx.fillStyle = '#f8fafc';
+        ctx.fillStyle = '#0f172a';
         ctx.font = `800 ${14 * scale}px ${fontStack}`;
         ctx.fillText(fitText(item.customerName || 'Customer', maxNameW), nameX, currentY + rowHeight * 0.36);
 
-        ctx.fillStyle = '#94a3b8';
+        ctx.fillStyle = '#475569';
         ctx.font = `600 ${11.5 * scale}px ${fontStack}`;
         const subText = item.city || item.marketZone || 'General';
         ctx.fillText(fitText(subText, maxNameW), nameX, currentY + rowHeight * 0.69);
 
         // MON - SUN cells
-        drawDayOrProfitCell(cols.mon, item.mondayNet, rowMidY);
-        drawDayOrProfitCell(cols.tue, item.tuesdayNet, rowMidY);
-        drawDayOrProfitCell(cols.wed, item.wednesdayNet, rowMidY);
-        drawDayOrProfitCell(cols.thu, item.thursdayNet, rowMidY);
-        drawDayOrProfitCell(cols.fri, item.fridayNet, rowMidY);
-        drawDayOrProfitCell(cols.sat, item.saturdayNet, rowMidY);
-        drawDayOrProfitCell(cols.sun, item.sundayNet, rowMidY);
+        drawLightBodyCell(cols.mon, item.mondayNet, rowMidY);
+        drawLightBodyCell(cols.tue, item.tuesdayNet, rowMidY);
+        drawLightBodyCell(cols.wed, item.wednesdayNet, rowMidY);
+        drawLightBodyCell(cols.thu, item.thursdayNet, rowMidY);
+        drawLightBodyCell(cols.fri, item.fridayNet, rowMidY);
+        drawLightBodyCell(cols.sat, item.saturdayNet, rowMidY);
+        drawLightBodyCell(cols.sun, item.sundayNet, rowMidY);
 
         // TODAY'S PROFIT
         const pure7Day =
@@ -1316,54 +1314,91 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
             (Number(item.fridayNet) || 0) + (Number(item.saturdayNet) || 0) +
             (Number(item.sundayNet) || 0);
         const profitVal = item.todaysProfit != null ? Number(item.todaysProfit) : pure7Day;
-        drawDayOrProfitCell(cols.profit, profitVal, rowMidY, true);
+        drawLightBodyCell(cols.profit, profitVal, rowMidY, true);
 
         // WEEKLY NET
-        drawWeeklyNetCell(cols.weekly, item.weeklyTotalNet, currentY, rowHeight, item.weeklyTotalStatus);
+        drawLightWeeklyNetCell(cols.weekly, item.weeklyTotalNet, currentY, rowHeight, item.weeklyTotalStatus);
 
-        // Row separator
+        // Row divider (#cbd5e1)
         currentY += rowHeight;
         ctx.beginPath();
-        ctx.strokeStyle = '#1e293b';
+        ctx.strokeStyle = '#cbd5e1';
         ctx.lineWidth = 1 * scale;
-        ctx.moveTo(paddingX, currentY);
-        ctx.lineTo(canvasWidth - paddingX, currentY);
+        ctx.moveTo(0, currentY);
+        ctx.lineTo(canvasWidth, currentY);
         ctx.stroke();
     });
 
-    // 5. Bottom Group Total Summary Row
+    // 5. Bottom Group Total Summary Footer Bar (Dark Navy #0b1120 / #0f172a)
     ctx.save();
     ctx.beginPath();
-    drawRoundedRect(ctx, paddingX, currentY, canvasWidth - 2 * paddingX, footerHeight, 10 * scale);
+    drawRoundedRect(ctx, 0, currentY - cornerRadius, canvasWidth, footerHeight + cornerRadius, cornerRadius);
     ctx.clip();
-    ctx.fillStyle = '#162033';
-    ctx.fillRect(paddingX, currentY, canvasWidth - 2 * paddingX, footerHeight);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, currentY, canvasWidth, footerHeight);
     ctx.restore();
 
     ctx.beginPath();
     ctx.strokeStyle = '#334155';
     ctx.lineWidth = 2 * scale;
-    ctx.moveTo(paddingX, currentY);
-    ctx.lineTo(canvasWidth - paddingX, currentY);
+    ctx.moveTo(0, currentY);
+    ctx.lineTo(canvasWidth, currentY);
     ctx.stroke();
 
     const footerMidY = currentY + footerHeight / 2;
 
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = `800 ${14.5 * scale}px ${fontStack}`;
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = `800 ${15 * scale}px ${fontStack}`;
     ctx.fillText(`📊 Total ${groupCode} Market`, cols.market.x + 10 * scale, footerMidY);
 
-    drawDayOrProfitCell(cols.mon, totals.mon, footerMidY, true);
-    drawDayOrProfitCell(cols.tue, totals.tue, footerMidY, true);
-    drawDayOrProfitCell(cols.wed, totals.wed, footerMidY, true);
-    drawDayOrProfitCell(cols.thu, totals.thu, footerMidY, true);
-    drawDayOrProfitCell(cols.fri, totals.fri, footerMidY, true);
-    drawDayOrProfitCell(cols.sat, totals.sat, footerMidY, true);
-    drawDayOrProfitCell(cols.sun, totals.sun, footerMidY, true);
-    drawDayOrProfitCell(cols.profit, totals.todaysProfit, footerMidY, true);
-    drawWeeklyNetCell(cols.weekly, totals.weeklyNet, currentY, footerHeight, totals.weeklyNet >= 0 ? 'YENE' : 'DENE');
+    const drawFooterTotalCell = (col, val, midY) => {
+        const num = Number(val) || 0;
+        let tx = col.x + col.w / 2;
+        if (col.align === 'right') tx = col.x + col.w - 10 * scale;
+        ctx.textAlign = col.align;
+        ctx.textBaseline = 'middle';
+
+        if (num === 0) {
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = `700 ${13 * scale}px ${fontStack}`;
+            ctx.fillText('-', tx, midY);
+            return;
+        }
+        const isPos = num >= 0;
+        ctx.fillStyle = isPos ? '#34d399' : '#f87171';
+        ctx.font = `800 ${13.5 * scale}px ${fontStack}`;
+        const label = `₹${Math.abs(num).toLocaleString('en-IN')} ${isPos ? 'y' : 'd'}`;
+        ctx.fillText(fitText(label, col.w - 10 * scale), tx, midY);
+    };
+
+    drawFooterTotalCell(cols.mon, totals.mon, footerMidY);
+    drawFooterTotalCell(cols.tue, totals.tue, footerMidY);
+    drawFooterTotalCell(cols.wed, totals.wed, footerMidY);
+    drawFooterTotalCell(cols.thu, totals.thu, footerMidY);
+    drawFooterTotalCell(cols.fri, totals.fri, footerMidY);
+    drawFooterTotalCell(cols.sat, totals.sat, footerMidY);
+    drawFooterTotalCell(cols.sun, totals.sun, footerMidY);
+    drawFooterTotalCell(cols.profit, totals.todaysProfit, footerMidY);
+
+    // WEEKLY NET Total on far right (Bright Teal/Emerald #2dd4bf for yene, #f87171 for dene)
+    const weeklyNetNum = Number(totals.weeklyNet) || 0;
+    const isWeeklyNetPos = weeklyNetNum >= 0;
+    const weeklyTx = cols.weekly.x + cols.weekly.w - 10 * scale;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = isWeeklyNetPos ? '#2dd4bf' : '#f87171';
+    ctx.font = `900 ${15.5 * scale}px ${fontStack}`;
+    ctx.fillText(`₹${Math.abs(weeklyNetNum).toLocaleString('en-IN')}`, weeklyTx, currentY + footerHeight * 0.37);
+    ctx.font = `800 ${12 * scale}px ${fontStack}`;
+    ctx.fillText(isWeeklyNetPos ? 'yeṇe' : 'dene', weeklyTx, currentY + footerHeight * 0.70);
+
+    // Crisp outer card border
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 3 * scale;
+    drawRoundedRect(ctx, 1.5 * scale, 1.5 * scale, canvasWidth - 3 * scale, canvasHeight - 3 * scale, cornerRadius);
+    ctx.stroke();
 }
 
 window.editWeeklyReceipt = function(customerId) {
@@ -1382,7 +1417,9 @@ window.editCustomer = function(id) {
     if (document.getElementById('btnSaveCust')) document.getElementById('btnSaveCust').textContent = '💾 Update Customer Profile';
 
     if (document.getElementById('custName')) document.getElementById('custName').value = customer.name || '';
-    if (document.getElementById('custMarketGroup')) document.getElementById('custMarketGroup').value = customer.marketGroup || 'SY';
+    populateMarketGroupSelect('custMarketGroup', customer.marketGroup || 'SY');
+    if (document.getElementById('custNewMarketGroupContainer')) document.getElementById('custNewMarketGroupContainer').style.display = 'none';
+    if (document.getElementById('custNewMarketGroup')) document.getElementById('custNewMarketGroup').value = '';
     
     const isCommEnabled = isCommEnabledForCustomer(customer);
     if (document.getElementById('custEnableComm')) document.getElementById('custEnableComm').checked = isCommEnabled;
@@ -1700,7 +1737,11 @@ async function handleNewCustomerSubmit(e) {
     const shareRateVal = isShare4060Checked ? customShareRate : 100.0;
 
     const farakVal = document.getElementById('custFarak') ? (parseFloat(document.getElementById('custFarak').value) || 0) : 0;
-    const marketGroupVal = document.getElementById('custMarketGroup') ? document.getElementById('custMarketGroup').value : 'SY';
+    const marketGroupVal = resolveSelectedMarketGroup('custMarketGroup', 'custNewMarketGroup');
+    if (!marketGroupVal) {
+        alert('⚠️ Please enter a new group code or select an existing group.');
+        return;
+    }
 
     const payload = {
         name: nameVal,
@@ -1738,6 +1779,8 @@ async function handleNewCustomerSubmit(e) {
             document.getElementById('newCustomerForm').reset();
             if (document.getElementById('editingCustId')) document.getElementById('editingCustId').value = '';
             if (document.getElementById('custMarketGroup')) document.getElementById('custMarketGroup').value = 'SY';
+            if (document.getElementById('custNewMarketGroupContainer')) document.getElementById('custNewMarketGroupContainer').style.display = 'none';
+            if (document.getElementById('custNewMarketGroup')) document.getElementById('custNewMarketGroup').value = '';
 
             if (document.getElementById('custEnableComm')) document.getElementById('custEnableComm').checked = false;
             if (document.getElementById('custCommission')) document.getElementById('custCommission').value = '10.00';
@@ -1752,6 +1795,9 @@ async function handleNewCustomerSubmit(e) {
             if (document.getElementById('custShareRateContainer')) document.getElementById('custShareRateContainer').style.display = 'none';
 
             await loadCustomers('', getSelectedMarket());
+            if (currentSegment === 'weekly' && typeof loadWeeklyReceipts === 'function') {
+                await loadWeeklyReceipts();
+            }
             await loadDashboardMetrics();
 
             const selectEl = document.getElementById('selectCustomer');
@@ -2401,6 +2447,9 @@ window.deleteCustomer = async function(id, name) {
         if (res.ok) {
             alert(`✅ Customer "${name}" deleted successfully.`);
             await loadCustomers('', getSelectedMarket());
+            if (currentSegment === 'weekly' && typeof loadWeeklyReceipts === 'function') {
+                await loadWeeklyReceipts();
+            }
             await loadDashboardMetrics();
         } else {
             alert('❌ Failed to delete customer.');
@@ -4093,7 +4142,13 @@ window.openWeeklyEditModal = async function(custId) {
     const isWeekly30Checked = (src.weeklyShare30ProfitOnly === true || src.weeklyShare30ProfitOnly === 'true');
 
     if (document.getElementById('weeklyMarketGroupSelect')) {
-        document.getElementById('weeklyMarketGroupSelect').value = src.marketGroup ? src.marketGroup : 'SY';
+        populateMarketGroupSelect('weeklyMarketGroupSelect', src.marketGroup ? src.marketGroup : 'SY');
+    }
+    if (document.getElementById('weeklyNewMarketGroupContainer')) {
+        document.getElementById('weeklyNewMarketGroupContainer').style.display = 'none';
+    }
+    if (document.getElementById('weeklyNewMarketGroup')) {
+        document.getElementById('weeklyNewMarketGroup').value = '';
     }
     if (document.getElementById('editWeeklyCustId')) document.getElementById('editWeeklyCustId').value = custId;
     if (document.getElementById('weeklyEditTitle')) document.getElementById('weeklyEditTitle').textContent = `✏️ Weekly Commission - ${custName}`;
@@ -4131,7 +4186,11 @@ window.saveWeeklyCommission = async function() {
     if (!custId) return;
 
     const targetDate = currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
-    const groupVal = document.getElementById('weeklyMarketGroupSelect') ? document.getElementById('weeklyMarketGroupSelect').value : 'SY';
+    const groupVal = resolveSelectedMarketGroup('weeklyMarketGroupSelect', 'weeklyNewMarketGroup');
+    if (!groupVal) {
+        alert('⚠️ Please enter a new group code or select an existing group.');
+        return;
+    }
     const commRaw = document.getElementById('weeklyCommInput')?.value?.trim();
     const pagarRaw = document.getElementById('weeklyPagarModalInput')?.value?.trim();
     const shareRaw = document.getElementById('weeklyShareRateModalInput')?.value?.trim();
@@ -4189,6 +4248,71 @@ window.saveWeeklyCommission = async function() {
         alert('❌ Error saving weekly settings.');
     }
 };
+
+function getDynamicMarketGroups() {
+    const preferred = ['SY', 'MY', 'UB'];
+    const found = new Set(preferred);
+    (window.customersData || customersData || []).forEach(c => {
+        if (c && c.marketGroup && String(c.marketGroup).trim()) {
+            found.add(String(c.marketGroup).trim().toUpperCase());
+        }
+    });
+    (weeklyReceiptsData || []).forEach(w => {
+        if (w && w.marketGroup && String(w.marketGroup).trim()) {
+            found.add(String(w.marketGroup).trim().toUpperCase());
+        }
+    });
+    const extras = Array.from(found).filter(g => !preferred.includes(g)).sort();
+    return [...preferred, ...extras];
+}
+
+window.populateMarketGroupSelect = function(selectId, selectedGroup) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const normalized = (selectedGroup || 'SY').toUpperCase().trim() || 'SY';
+    const groups = getDynamicMarketGroups();
+    if (!groups.includes(normalized)) groups.push(normalized);
+
+    sel.innerHTML = '';
+    groups.forEach(g => {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = `Group ${g}`;
+        sel.appendChild(opt);
+    });
+    const addOpt = document.createElement('option');
+    addOpt.value = '__NEW__';
+    addOpt.textContent = '➕ Add New Group...';
+    sel.appendChild(addOpt);
+    sel.value = normalized;
+};
+
+window.toggleCustomGroupInput = function(selectId, containerId, inputId) {
+    const sel = document.getElementById(selectId);
+    const container = document.getElementById(containerId);
+    const inp = document.getElementById(inputId);
+    if (!sel || !container) return;
+    if (sel.value === '__NEW__') {
+        container.style.display = 'block';
+        if (inp) {
+            inp.value = '';
+            inp.focus();
+        }
+    } else {
+        container.style.display = 'none';
+    }
+};
+
+function resolveSelectedMarketGroup(selectId, inputId) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return 'SY';
+    if (sel.value === '__NEW__') {
+        const raw = document.getElementById(inputId)?.value || '';
+        const cleaned = raw.trim().toUpperCase();
+        return cleaned || '';
+    }
+    return (sel.value || 'SY').trim().toUpperCase();
+}
 
 // Bind functions to window object for HTML onclick handlers
 window.openUserAccessModal = openUserAccessModal;
