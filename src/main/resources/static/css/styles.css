@@ -712,14 +712,14 @@ tr:hover td {
 
 #weeklyChartContainer tbody tr.weekly-group-header-row,
 #weeklyChartContainer tbody tr.weekly-group-header-row:hover td {
-    background: #0f172a !important;
+    background: #e0f2fe !important;
 }
 
 #weeklyChartContainer tbody tr.weekly-group-header-row td {
-    background: #0f172a !important;
-    border-top: 2px solid #1e293b !important;
-    border-bottom: 1.5px solid #1e293b !important;
-    color: #38bdf8 !important;
+    background: #e0f2fe !important;
+    border-top: 3px solid #0284c7 !important;
+    border-bottom: 1px solid #bae6fd !important;
+    color: #0369a1 !important;
 }
 
 #weeklyChartContainer tbody tr.weekly-data-row td {
@@ -744,9 +744,9 @@ tr:hover td {
 
 #weeklyChartContainer tbody tr.weekly-group-total-row td,
 #weeklyChartContainer tbody tr.weekly-group-total-row:hover td {
-    background: #0f172a !important;
-    border-top: 2px solid #334155 !important;
-    border-bottom: 2px solid #1e293b !important;
+    background: #fef3c7 !important;
+    border-top: 2px solid #f59e0b !important;
+    border-bottom: 2px solid #f59e0b !important;
 }
 
 #weeklyChartContainer tfoot#weeklyTableFoot tr td,

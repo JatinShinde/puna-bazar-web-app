@@ -794,10 +794,10 @@ function renderWeeklyTable(list) {
         return `<span style="font-weight: 800; font-size: 0.9375rem; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small style="font-weight: 700;">${suffix}</small></span>`;
     };
 
-    const formatDarkTotalCell = (val) => {
-        if (val == null || val === 0) return '<span style="color: #94a3b8; font-weight: 700;">-</span>';
+    const formatGroupTotalCell = (val) => {
+        if (val == null || val === 0) return '<span style="color: #475569; font-weight: 700;">-</span>';
         const isPos = val >= 0;
-        const color = isPos ? '#34d399' : '#f87171';
+        const color = isPos ? '#047857' : '#b91c1c';
         const suffix = isPos ? 'y' : 'd';
         return `<span style="font-weight: 800; font-size: 0.9375rem; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small style="font-weight: 700;">${suffix}</small></span>`;
     };
@@ -809,15 +809,15 @@ function renderWeeklyTable(list) {
             return days.some(v => v != null && Number(v) !== 0);
         }).length;
 
-        // 1. Group Header Row (Dark Navy Banner)
+        // 1. Group Header Row (Light Sky-Blue Banner)
         const groupHeaderTr = document.createElement('tr');
         groupHeaderTr.className = 'weekly-group-header-row';
         groupHeaderTr.innerHTML = `
-            <td colspan="11" style="padding: 0.65rem 0.85rem; font-weight: 800; color: #38bdf8; font-size: 0.92rem; letter-spacing: 0.04em;">
+            <td colspan="11" style="padding: 0.65rem 0.85rem; font-weight: 800; color: #0369a1; font-size: 0.9375rem; letter-spacing: 0.04em;">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap;">
                     <div style="display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap;">
-                        <span>📁 GROUP: ${gKey}</span>
-                        <span style="background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35); padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.74rem; font-weight: 700;">
+                        <span style="color: #0369a1; font-weight: 800;">📁 GROUP: ${gKey}</span>
+                        <span style="background: #ffffff; color: #0369a1; border: 1px solid #0284c7; padding: 0.15rem 0.55rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 800;">
                             ${activeGroupCount} Active / ${groupList.length} ${groupList.length === 1 ? 'Market' : 'Markets'}
                         </span>
                     </div>
@@ -896,23 +896,23 @@ function renderWeeklyTable(list) {
             tbody.appendChild(tr);
         });
 
-        // Group Bottom Total Row (Dark Navy Summary Bar)
+        // Group Bottom Total Row (Warm Light Amber Summary Bar)
         const groupTotalTr = document.createElement('tr');
         groupTotalTr.className = 'weekly-group-total-row';
         groupTotalTr.innerHTML = `
-            <td style="color: #f59e0b; font-size: 0.88rem; font-weight: 800; padding: 0.75rem 0.75rem;">
+            <td style="color: #92400e; font-size: 0.9375rem; font-weight: 800; padding: 0.75rem 0.75rem;">
                 📊 Total ${gKey} Market
             </td>
-            <td style="text-align: center;">${formatDarkTotalCell(gMon)}</td>
-            <td style="text-align: center;">${formatDarkTotalCell(gTue)}</td>
-            <td style="text-align: center;">${formatDarkTotalCell(gWed)}</td>
-            <td style="text-align: center;">${formatDarkTotalCell(gThu)}</td>
-            <td style="text-align: center;">${formatDarkTotalCell(gFri)}</td>
-            <td style="text-align: center;">${formatDarkTotalCell(gSat)}</td>
-            <td style="text-align: center;">${formatDarkTotalCell(gSun)}</td>
-            <td style="text-align: right;">${formatDarkTotalCell(gTodaysProfit)}</td>
-            <td style="text-align: right; font-weight: 800; font-size: 0.95rem; color: ${gWeeklyNet >= 0 ? '#34d399' : '#f87171'};">
-                ₹${Math.abs(gWeeklyNet).toLocaleString('en-IN')} <div style="font-size: 0.74rem; font-weight: 700;">${gWeeklyNet >= 0 ? 'yeṇe' : 'dene'}</div>
+            <td style="text-align: center;">${formatGroupTotalCell(gMon)}</td>
+            <td style="text-align: center;">${formatGroupTotalCell(gTue)}</td>
+            <td style="text-align: center;">${formatGroupTotalCell(gWed)}</td>
+            <td style="text-align: center;">${formatGroupTotalCell(gThu)}</td>
+            <td style="text-align: center;">${formatGroupTotalCell(gFri)}</td>
+            <td style="text-align: center;">${formatGroupTotalCell(gSat)}</td>
+            <td style="text-align: center;">${formatGroupTotalCell(gSun)}</td>
+            <td style="text-align: right;">${formatGroupTotalCell(gTodaysProfit)}</td>
+            <td style="text-align: right; font-weight: 800; font-size: 0.9375rem; color: ${gWeeklyNet >= 0 ? '#047857' : '#b91c1c'};">
+                ₹${Math.abs(gWeeklyNet).toLocaleString('en-IN')} <div style="font-size: 0.75rem; font-weight: 800;">${gWeeklyNet >= 0 ? 'yeṇe' : 'dene'}</div>
             </td>
             <td></td>
         `;
