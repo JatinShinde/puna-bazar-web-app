@@ -560,36 +560,40 @@ function renderCustomerTable(list) {
     tbody.innerHTML = '';
 
     if (!list || list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No matching customers found.</td></tr>';
+        tbody.innerHTML = '<tr class="daily-empty-row"><td colspan="5" style="text-align: center; color: #64748b; font-weight: 700; padding: 1rem;">No matching customers found.</td></tr>';
         return;
     }
 
-    list.forEach(c => {
+    list.forEach((c, idx) => {
         const tr = document.createElement('tr');
+        tr.className = idx % 2 === 1 ? 'daily-data-row daily-row-alt' : 'daily-data-row';
         const todayNet = c.todayNet != null ? c.todayNet : 0;
-        const balColor = todayNet < 0 ? '#f87171' : '#34d399';
+        const balColor = todayNet === 0 ? '#64748b' : (todayNet < 0 ? '#b91c1c' : '#047857');
         const formattedNet = (todayNet < 0 ? '₹-' + Math.abs(todayNet).toFixed(2) : '₹' + todayNet.toFixed(2));
         const cityDisplay = c.city || c.marketZone || 'General';
-        const mobileDisplay = c.mobileNumber && c.mobileNumber.trim() ? `📱 ${escapeHtml(c.mobileNumber)}` : '-';
+        const hasMobile = c.mobileNumber && c.mobileNumber.trim();
+        const mobileDisplay = hasMobile
+            ? `<span style="color: #0f172a; font-weight: 700; font-size: 0.9rem;">📱 ${escapeHtml(c.mobileNumber)}</span>`
+            : `<span style="color: #64748b; font-weight: 700;">-</span>`;
         const subInfo = (c.marketZone || c.city) ? `${escapeHtml(c.marketZone || c.city)} • (${escapeHtml(c.marketCodes || 'PO,PC')})` : `(${escapeHtml(c.marketCodes || 'PO,PC')})`;
 
         tr.innerHTML = `
             <td>
-                <strong style="color: #ffffff;">${escapeHtml(c.name)}</strong>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">${subInfo}</div>
+                <strong style="color: #0f172a; font-weight: 800; font-size: 0.95rem;">${escapeHtml(c.name)}</strong>
+                <div style="font-size: 0.78rem; color: #475569; font-weight: 600;">${subInfo}</div>
             </td>
-            <td><span class="chip" style="margin: 0;">${escapeHtml(cityDisplay)}</span></td>
+            <td><span class="chip" style="margin: 0; background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; font-weight: 700;">${escapeHtml(cityDisplay)}</span></td>
             <td>${mobileDisplay}</td>
-            <td style="font-weight: 800; color: ${balColor};">${formattedNet}</td>
+            <td style="font-weight: 800; font-size: 0.95rem; color: ${balColor};">${formattedNet}</td>
             <td>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     <button onclick="triggerWhatsApp(${c.id})" class="btn-whatsapp">
                         <span>📲 WhatsApp</span>
                     </button>
-                    <button onclick="editCustomer(${c.id})" class="chip" style="margin:0; background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3);">
+                    <button onclick="editCustomer(${c.id})" class="chip" style="margin:0; background: #1e293b; color: #60a5fa; border: 1px solid #3b82f6; font-weight: 700;">
                         ✏️ Edit
                     </button>
-                    <button onclick="deleteCustomer(${c.id}, '${escapeHtml(c.name)}')" class="chip" style="margin:0; background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3);">
+                    <button onclick="deleteCustomer(${c.id}, '${escapeHtml(c.name)}')" class="chip" style="margin:0; background: #1e293b; color: #f87171; border: 1px solid #ef4444; font-weight: 700;">
                         🗑️ Delete
                     </button>
                 </div>
@@ -605,14 +609,14 @@ function renderCustomerTable(list) {
         const isProf = plStatus === 'PROFIT';
         const badgeBg = isProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
         const badgeColor = isProf ? '#34d399' : '#f87171';
-        const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.3)' : '1px solid rgba(248, 113, 113, 0.3)';
+        const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
 
         tfoot.innerHTML = `
-            <tr style="background: #0f172a; border-top: 2px solid #1e293b;">
-                <td colspan="3" style="font-weight: 800; color: #f8fafc; font-size: 0.9rem; padding: 0.75rem 1rem;">
+            <tr style="background: #0f172a; border-top: 2px solid #334155;">
+                <td colspan="3" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
                     📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
                 </td>
-                <td colspan="2" style="text-align: right; padding: 0.75rem 1rem;">
+                <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
                     <span style="display: inline-block; padding: 0.4rem 0.85rem; border-radius: 0.6rem; font-weight: 800; font-size: 0.9rem; background: ${badgeBg}; color: ${badgeColor}; border: ${badgeBorder};">
                         ${isProf ? '📈 TODAY\'S PROFIT' : '📉 TODAY\'S LOSS'}: ₹${plVal.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                     </span>

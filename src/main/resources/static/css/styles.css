@@ -755,3 +755,49 @@ tr:hover td {
     border-top: 2px solid #334155 !important;
 }
 
+/* ==========================================================================
+   DAILY CHART THEME (Crisp White & Bold Body + Dark Navy Footer)
+   Scoped strictly to #dailyChartContainer
+   ========================================================================== */
+#dailyChartContainer table {
+    background: #ffffff;
+    border-radius: 0.85rem;
+    overflow: hidden;
+    border: 1.5px solid #1e293b;
+}
+
+#dailyChartContainer thead th {
+    background: #e2e8f0 !important;
+    color: #334155 !important;
+    font-weight: 800 !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    padding: 0.85rem 0.75rem !important;
+}
+
+#dailyChartContainer tbody tr.daily-data-row td {
+    background: #ffffff;
+    color: #0f172a;
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 0.85rem 0.75rem;
+}
+
+#dailyChartContainer tbody tr.daily-data-row.daily-row-alt td {
+    background: #f1f5f9;
+}
+
+#dailyChartContainer tbody tr.daily-data-row:hover td {
+    background: #e2e8f0 !important;
+}
+
+#dailyChartContainer tbody tr.daily-empty-row td {
+    background: #ffffff;
+    color: #64748b !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+
+#dailyChartContainer tfoot#customerTableFoot tr td,
+#dailyChartContainer tfoot#customerTableFoot tr:hover td {
+    background: #0f172a !important;
+    border-top: 2px solid #334155 !important;
+}
+
