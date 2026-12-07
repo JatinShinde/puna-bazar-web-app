@@ -24,8 +24,11 @@ public class WhatsAppController {
                                                 @RequestParam(required = false) java.math.BigDecimal farak,
                                                 @RequestParam(required = false) java.math.BigDecimal pagar,
                                                 @RequestParam(required = false) java.math.BigDecimal yene,
-                                                @RequestParam(required = false) java.math.BigDecimal dene) {
-        return whatsappService.generateStatement(customerId, style, sellPo, sellPc, payPo, payPc, farak, pagar, yene, dene);
+                                                @RequestParam(required = false) java.math.BigDecimal dene,
+                                                @RequestParam(required = false)
+                                                @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+                                                java.time.LocalDate date) {
+        return whatsappService.generateStatement(customerId, style, sellPo, sellPc, payPo, payPc, farak, pagar, yene, dene, date);
     }
 
     @GetMapping("/today-statements")

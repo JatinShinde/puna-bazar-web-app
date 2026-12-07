@@ -23,14 +23,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const globalPicker = document.getElementById('globalDatePicker');
     const txPicker = document.getElementById('txDate');
+    const weeklyPicker = document.getElementById('weeklyDatePicker');
+    currentWeeklyDate = (globalPicker && globalPicker.value) ? globalPicker.value : todayStr;
+    if (weeklyPicker) weeklyPicker.value = currentWeeklyDate;
+    updateWeeklyRangeBadge(currentWeeklyDate);
 
     if (globalPicker) {
         globalPicker.value = todayStr;
         const onGlobalDateChange = () => {
             const selectedDate = globalPicker.value;
             if (txPicker) txPicker.value = selectedDate;
+            currentWeeklyDate = selectedDate || todayStr;
+            if (weeklyPicker) weeklyPicker.value = currentWeeklyDate;
+            updateWeeklyRangeBadge(currentWeeklyDate);
             loadDashboardMetrics(selectedDate);
             loadCustomers(document.getElementById('searchInput')?.value || '', getSelectedMarket(), selectedDate);
+            if (currentSegment === 'weekly') {
+                loadWeeklyReceipts(currentWeeklyDate);
+            }
             if (typeof populateAndRenderReceiptsDropdown === 'function') {
                 populateAndRenderReceiptsDropdown(selectedDate);
             }
@@ -44,9 +54,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const onTxDateChange = () => {
             const selectedDate = txPicker.value;
             if (globalPicker) globalPicker.value = selectedDate;
+            currentWeeklyDate = selectedDate || todayStr;
+            if (weeklyPicker) weeklyPicker.value = currentWeeklyDate;
+            updateWeeklyRangeBadge(currentWeeklyDate);
             checkIfMarketAlreadyUploaded();
             loadDashboardMetrics(selectedDate);
             loadCustomers(document.getElementById('searchInput')?.value || '', getSelectedMarket(), selectedDate);
+            if (currentSegment === 'weekly') {
+                loadWeeklyReceipts(currentWeeklyDate);
+            }
             if (typeof populateAndRenderReceiptsDropdown === 'function') {
                 populateAndRenderReceiptsDropdown(selectedDate);
             }
@@ -55,11 +71,29 @@ document.addEventListener('DOMContentLoaded', () => {
         txPicker.addEventListener('input', onTxDateChange);
     }
 
+    if (weeklyPicker) {
+        const onWeeklyPickerChange = () => {
+            if (!weeklyPicker.value) return;
+            currentWeeklyDate = weeklyPicker.value;
+            updateWeeklyRangeBadge(currentWeeklyDate);
+            loadWeeklyReceipts(currentWeeklyDate);
+        };
+        weeklyPicker.addEventListener('change', onWeeklyPickerChange);
+        weeklyPicker.addEventListener('input', onWeeklyPickerChange);
+    }
+
+    const btnPrevWeek = document.getElementById('btnPrevWeek');
+    if (btnPrevWeek) btnPrevWeek.addEventListener('click', () => shiftWeeklyDate(-7));
+    const btnNextWeek = document.getElementById('btnNextWeek');
+    if (btnNextWeek) btnNextWeek.addEventListener('click', () => shiftWeeklyDate(7));
+    const btnCurrentWeek = document.getElementById('btnCurrentWeek');
+    if (btnCurrentWeek) btnCurrentWeek.addEventListener('click', () => resetToCurrentWeek());
+
     const currentDate = (globalPicker && globalPicker.value) ? globalPicker.value : todayStr;
-    checkAuth();
-    loadDashboardMetrics(currentDate);
-    loadCustomers('', getSelectedMarket(), currentDate);
-    populateAndRenderReceiptsDropdown(currentDate);
+    try { checkAuth(); } catch(e) { console.warn('checkAuth error:', e); }
+    try { loadDashboardMetrics(currentDate); } catch(e) { console.error('loadDashboardMetrics error:', e); }
+    try { loadCustomers('', getSelectedMarket(), currentDate); } catch(e) { console.error('loadCustomers error:', e); }
+    try { if (typeof populateAndRenderReceiptsDropdown === 'function') populateAndRenderReceiptsDropdown(currentDate); } catch(e) { console.error('populateAndRenderReceiptsDropdown error:', e); }
 
     // Auto Date Change Watcher (Resets daily metrics to ₹0.00 automatically when a new day starts)
     let lastKnownDateStr = todayStr;
@@ -103,7 +137,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    document.getElementById('selectCustomer').addEventListener('change', (e) => {
+    const selectCustEl = document.getElementById('selectCustomer');
+    if (selectCustEl) selectCustEl.addEventListener('change', (e) => {
         const custId = e.target.value;
         if (custId) {
             const customer = customersData.find(c => c.id == custId);
@@ -116,8 +151,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isShareEnabled = isShareEnabledForCustomer(customer);
                 document.getElementById('shareRatePercent').value = isShareEnabled ? customer.shareRate : 100.0;
                 
-                document.getElementById('tradeYene').value = customer.yene != null ? customer.yene : (customer.previousBalance > 0 ? customer.previousBalance : 0);
-                document.getElementById('tradeDene').value = customer.dene != null ? customer.dene : (customer.previousBalance < 0 ? Math.abs(customer.previousBalance) : 0);
+                document.getElementById('tradeYene').value = '0';
+                document.getElementById('tradeDene').value = '0';
                 
                 const isPagarEnabled = isPagarEnabledForCustomer(customer);
                 document.getElementById('pagarAmount').value = isPagarEnabled ? (customer.pagar || 0) : 0;
@@ -243,11 +278,13 @@ function updateInputFieldsVisibility(receiptStyle) {
     if (shareGroup) shareGroup.style.display = isShareEnabled ? 'block' : 'none';
 }
 
-    document.getElementById('tradeForm').addEventListener('submit', (e) => {
+    const tradeFormEl = document.getElementById('tradeForm');
+    if (tradeFormEl) tradeFormEl.addEventListener('submit', (e) => {
         e.preventDefault();
         processTradeAction('save');
     });
-    document.getElementById('newCustomerForm').addEventListener('submit', handleNewCustomerSubmit);
+    const newCustFormEl = document.getElementById('newCustomerForm');
+    if (newCustFormEl) newCustFormEl.addEventListener('submit', handleNewCustomerSubmit);
 
     // Modal checkbox toggle listeners
     const custCommCheckbox = document.getElementById('custEnableComm');
@@ -275,7 +312,8 @@ function updateInputFieldsVisibility(receiptStyle) {
     }
 
     // Search and Market Filter Chips
-    document.getElementById('searchInput').addEventListener('input', (e) => {
+    const searchInputEl = document.getElementById('searchInput');
+    if (searchInputEl) searchInputEl.addEventListener('input', (e) => {
         if (currentSegment === 'weekly') {
             renderWeeklyTable(weeklyReceiptsData);
         } else {
@@ -297,7 +335,8 @@ function updateInputFieldsVisibility(receiptStyle) {
     });
 
     // New Customer Modal Open
-    document.getElementById('btnNewCustomerModal').addEventListener('click', () => {
+    const btnNewCustModalEl = document.getElementById('btnNewCustomerModal');
+    if (btnNewCustModalEl) btnNewCustModalEl.addEventListener('click', () => {
         if (document.getElementById('editingCustId')) document.getElementById('editingCustId').value = '';
         if (document.getElementById('custModalTitle')) document.getElementById('custModalTitle').textContent = '➕ Add New Market Customer';
         if (document.getElementById('btnSaveCust')) document.getElementById('btnSaveCust').textContent = '💾 Save Customer Profile';
@@ -322,7 +361,8 @@ function updateInputFieldsVisibility(receiptStyle) {
     renderCustomerMarketInputs('PO,PC');
 });
 
-let customersData = [];
+window.customersData = window.customersData || [];
+var customersData = window.customersData;
 
 function renderCustomerMarketInputs(marketCodesStr) {
     const container = document.getElementById('dynamicMarketInputs');
@@ -580,6 +620,70 @@ function renderCustomerTable(list) {
 
 let currentSegment = 'daily';
 let weeklyReceiptsData = [];
+let currentWeeklyDate = '';
+window.isWeeklyTextManuallyEdited = false;
+
+function getLocalTodayDateStr() {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function parseIsoDateLocal(dateStr) {
+    const parts = (dateStr || '').split('-');
+    if (parts.length !== 3) return new Date();
+    return new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+}
+
+function formatDateIsoLocal(d) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatDateDisplay(d) {
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+}
+
+function updateWeeklyRangeBadge(dateStr) {
+    const labelEl = document.getElementById('weeklyRangeLabel');
+    if (!labelEl) return;
+    const base = parseIsoDateLocal(dateStr || getLocalTodayDateStr());
+    const day = base.getDay(); // 0=Sun, 1=Mon..6=Sat
+    const diffToMon = day === 0 ? -6 : 1 - day;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() + diffToMon);
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    labelEl.textContent = `${formatDateDisplay(monday)} - ${formatDateDisplay(sunday)}`;
+}
+
+function shiftWeeklyDate(days) {
+    const baseStr = currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
+    const d = parseIsoDateLocal(baseStr);
+    d.setDate(d.getDate() + days);
+    const nextStr = formatDateIsoLocal(d);
+    currentWeeklyDate = nextStr;
+    const picker = document.getElementById('weeklyDatePicker');
+    if (picker) picker.value = nextStr;
+    updateWeeklyRangeBadge(nextStr);
+    loadWeeklyReceipts(nextStr);
+}
+
+function resetToCurrentWeek() {
+    const today = getLocalTodayDateStr();
+    currentWeeklyDate = today;
+    const picker = document.getElementById('weeklyDatePicker');
+    if (picker) picker.value = today;
+    updateWeeklyRangeBadge(today);
+    loadWeeklyReceipts(today);
+}
 
 window.switchChartSegment = function(segment) {
     currentSegment = segment;
@@ -593,7 +697,8 @@ window.switchChartSegment = function(segment) {
         if (tabWeekly) tabWeekly.classList.add('active');
         if (dailyContainer) dailyContainer.style.display = 'none';
         if (weeklyContainer) weeklyContainer.style.display = 'block';
-        loadWeeklyReceipts();
+        const targetWeekDate = currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
+        loadWeeklyReceipts(targetWeekDate);
     } else {
         if (tabWeekly) tabWeekly.classList.remove('active');
         if (tabDaily) tabDaily.classList.add('active');
@@ -605,11 +710,20 @@ window.switchChartSegment = function(segment) {
 
 let weeklyDailyMetricsData = {};
 
-async function loadWeeklyReceipts() {
+async function loadWeeklyReceipts(dateStr = null) {
     try {
+        const targetDate = dateStr || currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
+        currentWeeklyDate = targetDate;
+        const weeklyPicker = document.getElementById('weeklyDatePicker');
+        if (weeklyPicker && weeklyPicker.value !== targetDate) {
+            weeklyPicker.value = targetDate;
+        }
+        updateWeeklyRangeBadge(targetDate);
+
+        const qs = '?date=' + encodeURIComponent(targetDate);
         const [resReceipts, resMetrics] = await Promise.all([
-            fetch('/api/weekly-receipts'),
-            fetch('/api/dashboard/weekly-daily-profit-loss')
+            fetch('/api/weekly-receipts' + qs),
+            fetch('/api/dashboard/weekly-daily-profit-loss' + qs)
         ]);
         weeklyReceiptsData = await resReceipts.json();
         weeklyDailyMetricsData = await resMetrics.json();
@@ -634,55 +748,135 @@ function renderWeeklyTable(list) {
     });
 
     if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted); padding: 1rem;">No weekly receipt records found for selected market.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align: center; color: var(--text-muted); padding: 1rem;">No weekly receipt records found for selected market.</td></tr>';
         const tfoot = document.getElementById('weeklyTableFoot');
         if (tfoot) tfoot.innerHTML = '';
         return;
     }
 
+    const groups = ['SY', 'MY', 'UB'];
+    const groupedItems = { SY: [], MY: [], UB: [] };
+
     filtered.forEach(item => {
-        const tr = document.createElement('tr');
+        let g = (item.marketGroup || 'SY').toUpperCase().trim();
+        if (!groupedItems[g]) groupedItems[g] = [];
+        groupedItems[g].push(item);
+    });
 
-        const formatCell = (val) => {
-            if (val == null || val === 0) return '<span style="color: #64748b; font-weight: 400;">-</span>';
-            const isPos = val >= 0;
-            const color = isPos ? '#34d399' : '#f87171';
-            const suffix = isPos ? 'y' : 'd';
-            return `<span style="font-weight: 700; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small>${suffix}</small></span>`;
-        };
+    let sumTodaysProfit = 0;
+    let sumTotalWeeklyNet = 0;
 
-        const totalNet = item.weeklyTotalNet || 0;
-        const totalColor = totalNet >= 0 ? '#34d399' : '#f87171';
-        const totalStatusStr = item.weeklyTotalStatus === 'DENE' ? 'dene' : 'yeṇe';
+    const formatCell = (val) => {
+        if (val == null || val === 0) return '<span style="color: #64748b; font-weight: 400;">-</span>';
+        const isPos = val >= 0;
+        const color = isPos ? '#34d399' : '#f87171';
+        const suffix = isPos ? 'y' : 'd';
+        return `<span style="font-weight: 700; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small>${suffix}</small></span>`;
+    };
 
-        tr.innerHTML = `
-            <td>
-                <strong style="color: #ffffff;">${escapeHtml(item.customerName)}</strong>
-                <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(item.city || 'General')}</div>
-            </td>
-            <td style="text-align: center;">${formatCell(item.mondayNet)}</td>
-            <td style="text-align: center;">${formatCell(item.tuesdayNet)}</td>
-            <td style="text-align: center;">${formatCell(item.wednesdayNet)}</td>
-            <td style="text-align: center;">${formatCell(item.thursdayNet)}</td>
-            <td style="text-align: center;">${formatCell(item.fridayNet)}</td>
-            <td style="text-align: center;">${formatCell(item.saturdayNet)}</td>
-            <td style="text-align: center;">${formatCell(item.sundayNet)}</td>
-            <td style="text-align: right; font-weight: 800; color: ${totalColor};">
-                ₹${Math.abs(totalNet).toLocaleString('en-IN')} <div style="font-size: 0.7rem; font-weight: 600;">${totalStatusStr}</div>
-            </td>
-            <td style="text-align: center;">
-                <div style="display: flex; gap: 0.35rem; justify-content: center;">
-                    <button onclick="shareWeeklyWhatsApp(${item.customerId})" class="btn-whatsapp" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;">
-                        <span>📲 Share</span>
-                    </button>
-                    <button onclick="editWeeklyReceipt(${item.customerId})" class="chip" style="margin:0; background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.75rem; padding: 0.3rem 0.6rem;">
-                        ✏️ Edit
-                    </button>
-                </div>
+    groups.forEach(gKey => {
+        const groupList = groupedItems[gKey] || [];
+
+        // 1. Group Header Row
+        const groupHeaderTr = document.createElement('tr');
+        groupHeaderTr.style.background = 'rgba(56, 189, 248, 0.12)';
+        groupHeaderTr.style.borderTop = '2px solid rgba(56, 189, 248, 0.4)';
+        groupHeaderTr.style.borderBottom = '1px solid rgba(56, 189, 248, 0.2)';
+        groupHeaderTr.innerHTML = `
+            <td colspan="11" style="padding: 0.55rem 0.8rem; font-weight: 800; color: #38bdf8; font-size: 0.875rem; letter-spacing: 0.04em;">
+                📂 GROUP: ${gKey} (${groupList.length} ${groupList.length === 1 ? 'Market' : 'Markets'})
             </td>
         `;
+        tbody.appendChild(groupHeaderTr);
 
-        tbody.appendChild(tr);
+        if (groupList.length === 0) {
+            const emptyTr = document.createElement('tr');
+            emptyTr.innerHTML = `<td colspan="11" style="text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 0.5rem;">No markets assigned to Group ${gKey}</td>`;
+            tbody.appendChild(emptyTr);
+            return;
+        }
+
+        let gMon = 0, gTue = 0, gWed = 0, gThu = 0, gFri = 0, gSat = 0, gSun = 0;
+        let gTodaysProfit = 0;
+        let gWeeklyNet = 0;
+
+        groupList.forEach(item => {
+            const tr = document.createElement('tr');
+
+            const totalNet = item.weeklyTotalNet || 0;
+            const totalColor = totalNet >= 0 ? '#34d399' : '#f87171';
+            const totalStatusStr = item.weeklyTotalStatus === 'DENE' ? 'dene' : 'yeṇe';
+
+            const pureWeekly7DaySum = (item.mondayNet || 0) + (item.tuesdayNet || 0) + (item.wednesdayNet || 0) + (item.thursdayNet || 0) + (item.fridayNet || 0) + (item.saturdayNet || 0) + (item.sundayNet || 0);
+            const todaysProfitVal = item.todaysProfit != null ? item.todaysProfit : pureWeekly7DaySum;
+
+            gMon += (item.mondayNet || 0);
+            gTue += (item.tuesdayNet || 0);
+            gWed += (item.wednesdayNet || 0);
+            gThu += (item.thursdayNet || 0);
+            gFri += (item.fridayNet || 0);
+            gSat += (item.saturdayNet || 0);
+            gSun += (item.sundayNet || 0);
+            gTodaysProfit += todaysProfitVal;
+            gWeeklyNet += totalNet;
+
+            sumTodaysProfit += todaysProfitVal;
+            sumTotalWeeklyNet += totalNet;
+
+            tr.innerHTML = `
+                <td>
+                    <strong style="color: #ffffff;">${escapeHtml(item.customerName)}</strong>
+                    <div style="font-size: 0.75rem; color: var(--text-muted);">${escapeHtml(item.city || 'General')}</div>
+                </td>
+                <td style="text-align: center;">${formatCell(item.mondayNet)}</td>
+                <td style="text-align: center;">${formatCell(item.tuesdayNet)}</td>
+                <td style="text-align: center;">${formatCell(item.wednesdayNet)}</td>
+                <td style="text-align: center;">${formatCell(item.thursdayNet)}</td>
+                <td style="text-align: center;">${formatCell(item.fridayNet)}</td>
+                <td style="text-align: center;">${formatCell(item.saturdayNet)}</td>
+                <td style="text-align: center;">${formatCell(item.sundayNet)}</td>
+                <td style="text-align: right;">${formatCell(todaysProfitVal)}</td>
+                <td style="text-align: right; font-weight: 800; color: ${totalColor};">
+                    ₹${Math.abs(totalNet).toLocaleString('en-IN')} <div style="font-size: 0.7rem; font-weight: 600;">${totalStatusStr}</div>
+                </td>
+                <td style="text-align: center;">
+                    <div style="display: flex; gap: 0.35rem; justify-content: center;">
+                        <button onclick="shareWeeklyWhatsApp(${item.customerId})" class="btn-whatsapp" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;">
+                            <span>📲 Share</span>
+                        </button>
+                        <button onclick="editWeeklyReceipt(${item.customerId})" class="chip" style="margin:0; background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); font-size: 0.75rem; padding: 0.3rem 0.6rem;">
+                            ✏️ Edit
+                        </button>
+                    </div>
+                </td>
+            `;
+
+            tbody.appendChild(tr);
+        });
+
+        // Group Bottom Total Row
+        const groupTotalTr = document.createElement('tr');
+        groupTotalTr.style.background = 'rgba(15, 23, 42, 0.8)';
+        groupTotalTr.style.fontWeight = '800';
+        groupTotalTr.style.borderBottom = '2px solid rgba(255, 255, 255, 0.12)';
+        groupTotalTr.innerHTML = `
+            <td style="color: #fbbf24; font-size: 0.82rem; padding: 0.6rem 0.5rem;">
+                📊 Total ${gKey} Market
+            </td>
+            <td style="text-align: center;">${formatCell(gMon)}</td>
+            <td style="text-align: center;">${formatCell(gTue)}</td>
+            <td style="text-align: center;">${formatCell(gWed)}</td>
+            <td style="text-align: center;">${formatCell(gThu)}</td>
+            <td style="text-align: center;">${formatCell(gFri)}</td>
+            <td style="text-align: center;">${formatCell(gSat)}</td>
+            <td style="text-align: center;">${formatCell(gSun)}</td>
+            <td style="text-align: right;">${formatCell(gTodaysProfit)}</td>
+            <td style="text-align: right; color: ${gWeeklyNet >= 0 ? '#34d399' : '#f87171'};">
+                ₹${Math.abs(gWeeklyNet).toLocaleString('en-IN')} <div style="font-size: 0.7rem;">${gWeeklyNet >= 0 ? 'yeṇe' : 'dene'}</div>
+            </td>
+            <td></td>
+        `;
+        tbody.appendChild(groupTotalTr);
     });
 
     const tfoot = document.getElementById('weeklyTableFoot');
@@ -701,7 +895,6 @@ function renderWeeklyTable(list) {
         let sumFri = getDayVal('FRIDAY');
         let sumSat = getDayVal('SATURDAY');
         let sumSun = getDayVal('SUNDAY');
-        let sumTotalNet = sumMon + sumTue + sumWed + sumThu + sumFri + sumSat + sumSun;
 
         const formatFooterCell = (val) => {
             if (val == null || val === 0) return '<span style="color: #64748b; font-weight: 400;">-</span>';
@@ -711,10 +904,17 @@ function renderWeeklyTable(list) {
             return `<span style="font-weight: 800; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small>${suffix}</small></span>`;
         };
 
-        const isWeeklyProf = sumTotalNet >= 0;
-        const weeklyColor = isWeeklyProf ? '#34d399' : '#f87171';
-        const weeklyBadgeBg = isWeeklyProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
-        const weeklyBadgeBorder = isWeeklyProf ? '1px solid rgba(52, 211, 153, 0.3)' : '1px solid rgba(248, 113, 113, 0.3)';
+        const isWeeklyNetProf = sumTotalWeeklyNet >= 0;
+        const weeklyColor = isWeeklyNetProf ? '#34d399' : '#f87171';
+        const weeklyBadgeBg = isWeeklyNetProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
+        const weeklyBadgeBorder = isWeeklyNetProf ? '1px solid rgba(52, 211, 153, 0.3)' : '1px solid rgba(248, 113, 113, 0.3)';
+        const weeklyNetStatusStr = isWeeklyNetProf ? 'yeṇe' : 'dene';
+
+        const isTodaysProf = sumTodaysProfit >= 0;
+        const todaysColor = isTodaysProf ? '#34d399' : '#f87171';
+        const todaysBadgeBg = isTodaysProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
+        const todaysBadgeBorder = isTodaysProf ? '1px solid rgba(52, 211, 153, 0.3)' : '1px solid rgba(248, 113, 113, 0.3)';
+        const todaysStatusStr = isTodaysProf ? 'yeṇe' : 'dene';
 
         tfoot.innerHTML = `
             <tr style="background: #0f172a; border-top: 2px solid #1e293b; font-weight: 800;">
@@ -729,8 +929,13 @@ function renderWeeklyTable(list) {
                 <td style="text-align: center; padding: 0.75rem 0.25rem;">${formatFooterCell(sumSat)}</td>
                 <td style="text-align: center; padding: 0.75rem 0.25rem;">${formatFooterCell(sumSun)}</td>
                 <td style="text-align: right; padding: 0.75rem 0.5rem;">
+                    <span style="display: inline-block; padding: 0.35rem 0.65rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${todaysBadgeBg}; color: ${todaysColor}; border: ${todaysBadgeBorder};">
+                        TODAY'S PROFIT: ₹${Math.abs(sumTodaysProfit).toLocaleString('en-IN')} <small style="font-size: 0.7rem; font-weight: 600;">${todaysStatusStr}</small>
+                    </span>
+                </td>
+                <td style="text-align: right; padding: 0.75rem 0.5rem;">
                     <span style="display: inline-block; padding: 0.35rem 0.65rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${weeklyBadgeBg}; color: ${weeklyColor}; border: ${weeklyBadgeBorder};">
-                        ${isWeeklyProf ? 'WEEKLY PROFIT' : 'WEEKLY LOSS'}: ₹${Math.abs(sumTotalNet).toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                        WEEKLY NET: ₹${Math.abs(sumTotalWeeklyNet).toLocaleString('en-IN')} <small style="font-size: 0.7rem; font-weight: 600;">${weeklyNetStatusStr}</small>
                     </span>
                 </td>
                 <td></td>
@@ -740,8 +945,10 @@ function renderWeeklyTable(list) {
 }
 
 window.shareWeeklyWhatsApp = async function(customerId) {
+    const targetDate = currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
+    window.isWeeklyTextManuallyEdited = false;
     try {
-        const res = await fetch('/api/weekly-receipts');
+        const res = await fetch('/api/weekly-receipts?date=' + encodeURIComponent(targetDate));
         if (res.ok) {
             weeklyReceiptsData = await res.json();
             if (typeof renderWeeklyTable === 'function') {
@@ -778,84 +985,11 @@ window.shareWeeklyWhatsApp = async function(customerId) {
 };
 
 window.editWeeklyReceipt = function(customerId) {
-    const item = weeklyReceiptsData.find(w => w.customerId == customerId);
-    if (!item) return;
-
-    if (document.getElementById('editWeeklyCustId')) document.getElementById('editWeeklyCustId').value = customerId;
-    if (document.getElementById('weeklyEditTitle')) document.getElementById('weeklyEditTitle').textContent = `✏️ Weekly Commission - ${item.customerName}`;
-
-    let commPct = 0;
-    if (item.formattedWeeklyMessage) {
-        const match = item.formattedWeeklyMessage.match(/COM\s*\((\d+(\.\d+)?)%\)/i);
-        if (match && match[1]) commPct = parseFloat(match[1]);
+    if (typeof window.openWeeklyEditModal === 'function') {
+        window.openWeeklyEditModal(customerId);
     }
-    if (document.getElementById('weeklyCommInput')) document.getElementById('weeklyCommInput').value = commPct > 0 ? commPct : '';
-    openModal('weeklyEditModal');
 };
 
-window.saveWeeklyCommission = function() {
-    const customerId = document.getElementById('editWeeklyCustId') ? document.getElementById('editWeeklyCustId').value : '';
-    const item = weeklyReceiptsData.find(w => w.customerId == customerId);
-    if (!item) return;
-
-    const commPct = parseFloat(document.getElementById('weeklyCommInput').value) || 0;
-
-    let mon = item.mondayNet || 0;
-    let tue = item.tuesdayNet || 0;
-    let wed = item.wednesdayNet || 0;
-    let thu = item.thursdayNet || 0;
-    let fri = item.fridayNet || 0;
-    let sat = item.saturdayNet || 0;
-    let sun = item.sundayNet || 0;
-
-    let weeklySum = mon + tue + wed + thu + fri + sat + sun;
-    let commVal = 0;
-    if (commPct > 0) {
-        commVal = Math.round(Math.abs(weeklySum) * (commPct / 100));
-    }
-
-    let afterCommSum = weeklySum >= 0 ? (weeklySum - commVal) : (weeklySum + commVal);
-
-    let netWeekly = afterCommSum;
-    item.weeklyTotalNet = netWeekly;
-    item.weeklyTotalStatus = netWeekly >= 0 ? 'YENE' : 'DENE';
-
-    const fmt = (n) => Math.abs(n).toLocaleString('en-IN');
-    const fmtDay = (n) => (n == null || n === 0) ? '-' : (fmt(n) + (n >= 0 ? ' yeṇe' : ' dene'));
-    const statusStr = netWeekly >= 0 ? 'yeṇe' : 'dene';
-    const sumStatusStr = weeklySum >= 0 ? 'yeṇe' : 'dene';
-
-    let sb = [];
-    sb.push("==================================");
-    sb.push("      *WEEKLY MARKET STATEMENT*");
-    sb.push(`      *${item.customerName.toUpperCase()}*`);
-    sb.push("==================================");
-    sb.push("*DAY*                   *NET TRADE*");
-    sb.push("----------------------------------");
-    sb.push(`Mon :-               ${fmtDay(mon)}`);
-    sb.push(`Tue :-               ${fmtDay(tue)}`);
-    sb.push(`Wed :-               ${fmtDay(wed)}`);
-    sb.push(`Thu :-               ${fmtDay(thu)}`);
-    sb.push(`Fri :-               ${fmtDay(fri)}`);
-    sb.push(`Sat :-               ${fmtDay(sat)}`);
-    sb.push(`Sun :-               ${fmtDay(sun)}`);
-    sb.push("----------------------------------");
-
-    if (commPct > 0) {
-        sb.push(`*TOTAL :-*           ${fmt(weeklySum)} ${sumStatusStr}`);
-        sb.push(`*COM (${commPct}%) :-*       ${fmt(commVal)}`);
-        sb.push("----------------------------------");
-    }
-
-    sb.push(`*WEEKLY TOTAL :-*    ${fmt(netWeekly)} ${statusStr}`);
-    sb.push("==================================");
-    sb.push(`TOTAL BALANCE DUE ${fmt(netWeekly)} ${statusStr}`);
-
-    item.formattedWeeklyMessage = sb.join('\n');
-
-    renderWeeklyTable(weeklyReceiptsData);
-    closeModal('weeklyEditModal');
-};
 
 window.editCustomer = function(id) {
     const customer = customersData.find(c => c.id == id);
@@ -866,6 +1000,7 @@ window.editCustomer = function(id) {
     if (document.getElementById('btnSaveCust')) document.getElementById('btnSaveCust').textContent = '💾 Update Customer Profile';
 
     if (document.getElementById('custName')) document.getElementById('custName').value = customer.name || '';
+    if (document.getElementById('custMarketGroup')) document.getElementById('custMarketGroup').value = customer.marketGroup || 'SY';
     
     const isCommEnabled = isCommEnabledForCustomer(customer);
     if (document.getElementById('custEnableComm')) document.getElementById('custEnableComm').checked = isCommEnabled;
@@ -979,7 +1114,7 @@ function calculateMathPreview() {
         }
         netBalance = (afterFarak - shareAmount - actualPagarVal) + openingNet;
     } else {
-        netBalance = (afterPay - actualPagarVal) + openingNet;
+        netBalance = (afterPay - farakVal - actualPagarVal) + openingNet;
     }
 
     if (document.getElementById('previewTotalSell')) document.getElementById('previewTotalSell').textContent = formatCurrency(totalSell);
@@ -1072,11 +1207,12 @@ window.processTradeAction = async function(actionType) {
     const yeneVal = parseFloat(document.getElementById('tradeYene').value) || 0;
     const deneVal = parseFloat(document.getElementById('tradeDene').value) || 0;
     const magilBaki = yeneVal - deneVal;
-    const pagarAmount = parseFloat(document.getElementById('pagarAmount').value) || 0;
+    const customerObj = customersData ? customersData.find(c => c.id == customerId) : null;
+    const isPagarEnabled = isPagarEnabledForCustomer(customerObj);
+    const pagarAmount = isPagarEnabled ? (parseFloat(document.getElementById('pagarAmount').value) || 0) : 0;
     const farakAmount = parseFloat(document.getElementById('farakAmount').value) || 0;
     const styleEl = document.getElementById('tradeReceiptStyle');
 
-    const customerObj = customersData ? customersData.find(c => c.id == customerId) : null;
     const isShareEnabled = isShareEnabledForCustomer(customerObj);
     const effectiveShareRate = isShareEnabled ? (parseFloat(document.getElementById('shareRatePercent').value) || 40.0) : 100.0;
 
@@ -1113,19 +1249,25 @@ window.processTradeAction = async function(actionType) {
             }
             await loadDashboardMetrics();
             
+            const txDateVal = document.getElementById('txDate')?.value || '';
             if (actionType === 'save') {
-                await triggerWhatsApp(customerId, false);
+                await triggerWhatsApp(customerId, false, false, txDateVal);
                 downloadReceiptPhoto();
                 alert('✅ Trade Saved to Ledger & Receipt Downloaded Successfully!');
             } else if (actionType === 'share') {
-                await triggerWhatsApp(customerId, true);
+                await triggerWhatsApp(customerId, true, false, txDateVal);
             }
 
             document.querySelectorAll('#dynamicMarketInputs input').forEach(inp => inp.value = '0');
             if (document.getElementById('pagarAmount')) document.getElementById('pagarAmount').value = '0';
             if (document.getElementById('farakAmount')) document.getElementById('farakAmount').value = '0';
+            if (document.getElementById('tradeYene')) document.getElementById('tradeYene').value = '0';
+            if (document.getElementById('tradeDene')) document.getElementById('tradeDene').value = '0';
             calculateMathPreview();
             checkIfMarketAlreadyUploaded();
+            if (typeof populateAndRenderReceiptsDropdown === 'function') {
+                populateAndRenderReceiptsDropdown(txDateVal);
+            }
         } else {
             let errorMsg = '❌ Failed to process trade transaction.';
             try {
@@ -1176,9 +1318,11 @@ async function handleNewCustomerSubmit(e) {
     const shareRateVal = isShare4060Checked ? customShareRate : 100.0;
 
     const farakVal = document.getElementById('custFarak') ? (parseFloat(document.getElementById('custFarak').value) || 0) : 0;
+    const marketGroupVal = document.getElementById('custMarketGroup') ? document.getElementById('custMarketGroup').value : 'SY';
 
     const payload = {
         name: nameVal,
+        marketGroup: marketGroupVal,
         mobileNumber: '',
         city: '',
         receiptStyle: 'TYPE_1',
@@ -1211,6 +1355,7 @@ async function handleNewCustomerSubmit(e) {
             closeModal('customerModal');
             document.getElementById('newCustomerForm').reset();
             if (document.getElementById('editingCustId')) document.getElementById('editingCustId').value = '';
+            if (document.getElementById('custMarketGroup')) document.getElementById('custMarketGroup').value = 'SY';
 
             if (document.getElementById('custEnableComm')) document.getElementById('custEnableComm').checked = false;
             if (document.getElementById('custCommission')) document.getElementById('custCommission').value = '10.00';
@@ -1241,7 +1386,7 @@ async function handleNewCustomerSubmit(e) {
 }
 
 // 7. One-Click WhatsApp Statement Generator
-async function triggerWhatsApp(customerId, autoShare = false) {
+async function triggerWhatsApp(customerId, autoShare = false, ignoreLiveForm = false, targetDateOverride = null) {
     try {
         const selectedCustId = document.getElementById('selectCustomer') ? document.getElementById('selectCustomer').value : '';
         if (!customerId && selectedCustId) {
@@ -1282,14 +1427,19 @@ async function triggerWhatsApp(customerId, autoShare = false) {
         let farakVal = '';
         let pagarVal = '';
 
-        const isLiveActiveForm = selectedCustId && selectedCustId == customerId && (sellPoNum > 0 || sellPcNum > 0 || payPoNum > 0 || payPcNum > 0);
+        const yeneInputVal = document.getElementById('tradeYene') ? document.getElementById('tradeYene').value : '';
+        const deneInputVal = document.getElementById('tradeDene') ? document.getElementById('tradeDene').value : '';
+        const hasMagilInput = (parseFloat(yeneInputVal) > 0) || (parseFloat(deneInputVal) > 0);
+
+        const isLiveActiveForm = !ignoreLiveForm && selectedCustId && selectedCustId == customerId && (sellPoNum > 0 || sellPcNum > 0 || payPoNum > 0 || payPcNum > 0 || hasMagilInput);
 
         if (isLiveActiveForm) {
             activeStyle = tradeStyleEl ? tradeStyleEl.value : (customer ? customer.receiptStyle : 'TYPE_1');
-            yeneVal = document.getElementById('tradeYene') ? document.getElementById('tradeYene').value : '';
-            deneVal = document.getElementById('tradeDene') ? document.getElementById('tradeDene').value : '';
+            yeneVal = yeneInputVal;
+            deneVal = deneInputVal;
             farakVal = document.getElementById('farakAmount') ? document.getElementById('farakAmount').value : '';
-            pagarVal = document.getElementById('pagarAmount') ? document.getElementById('pagarAmount').value : '';
+            const isPagarEnabled = isPagarEnabledForCustomer(customer);
+            pagarVal = isPagarEnabled ? (document.getElementById('pagarAmount') ? document.getElementById('pagarAmount').value : '') : '0';
         } else if (customer) {
             activeStyle = customer.receiptStyle || 'TYPE_1';
         }
@@ -1306,6 +1456,14 @@ async function triggerWhatsApp(customerId, autoShare = false) {
             if (parseFloat(deneVal) > 0) params.append('dene', deneVal);
             if (parseFloat(farakVal) !== 0 && farakVal !== '' && farakVal !== null) params.append('farak', farakVal);
             if (parseFloat(pagarVal) > 0) params.append('pagar', pagarVal);
+        }
+
+        const dateToUse = targetDateOverride || document.getElementById('globalDatePicker')?.value || document.getElementById('txDate')?.value || '';
+        if (dateToUse) {
+            params.append('date', dateToUse);
+        }
+        if (modalEl && dateToUse) {
+            modalEl.setAttribute('data-receipt-date', dateToUse);
         }
 
         const url = `/api/whatsapp/generate/${customerId}?` + params.toString();
@@ -1459,7 +1617,7 @@ document.addEventListener('click', (e) => {
     }
 });
 
-window.triggerWhatsAppFromDropdown = function(customerId) {
+window.triggerWhatsAppFromDropdown = function(customerId, targetDate = null) {
     const dropdown = document.getElementById('receiptsDropdownMenu');
     const card = document.getElementById('kpiGeneratedReceiptsCard');
     const arrow = document.getElementById('receiptDropdownArrow');
@@ -1470,7 +1628,8 @@ window.triggerWhatsAppFromDropdown = function(customerId) {
     }
     if (arrow) arrow.textContent = '▼';
 
-    triggerWhatsApp(customerId);
+    const dateToUse = targetDate || document.getElementById('globalDatePicker')?.value || document.getElementById('txDate')?.value || null;
+    triggerWhatsApp(customerId, false, true, dateToUse);
 };
 
 function parseMessageToVisualReceipt(rawMsg, customer, balVal) {
@@ -1677,7 +1836,7 @@ async function populateAndRenderReceiptsDropdown(targetDate = null) {
                                 </div>
                             </div>
                         </div>
-                        <button onclick="triggerWhatsAppFromDropdown(${stmt.customerId})" class="btn-whatsapp" style="font-size: 0.75rem; padding: 0.3rem 0.6rem; cursor: pointer;">
+                        <button onclick="triggerWhatsAppFromDropdown(${stmt.customerId}, '${dateToFetch}')" class="btn-whatsapp" style="font-size: 0.75rem; padding: 0.3rem 0.6rem; cursor: pointer;">
                             📲 Send
                         </button>
                     </div>
@@ -1886,7 +2045,8 @@ window.saveEditedReceipt = async function() {
         }
     }
 
-    if (!custId || custId === 'undefined' || custId === 'null') {
+    const numericCustId = parseInt(custId, 10);
+    if (!numericCustId || isNaN(numericCustId)) {
         alert('⚠️ Customer not identified. Please select a customer first.');
         return;
     }
@@ -1898,13 +2058,15 @@ window.saveEditedReceipt = async function() {
                          (document.getElementById('weeklyEditFields') && document.getElementById('weeklyEditFields').style.display !== 'none') ||
                          textVal.toUpperCase().includes('MON :-') || textVal.toUpperCase().includes('TUE :-') || textVal.toUpperCase().includes('WEEKLY');
 
-    // --- 1. WEEKLY RECEIPT UPDATE (Updates Customer Weekly Balances Only, Leaves Daily Entry Untouched) ---
+    // --- 1. WEEKLY RECEIPT UPDATE (Isolated Per-Week Snapshot Update) ---
     if (isWeeklyMode) {
+        const targetDate = currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
         const lines = textVal.split('\n');
 
         let parsedYene = 0;
         let parsedDene = 0;
         let parsedMiss = 0;
+        const parsedDays = {};
 
         lines.forEach(l => {
             const clean = l.replace(/\*/g, '').trim();
@@ -1918,6 +2080,20 @@ window.saveEditedReceipt = async function() {
             } else if (upper.includes('MISS') || upper.includes('FARAK')) {
                 const { sell, pay } = extractRowNumbers(clean);
                 parsedMiss = pay || sell;
+            } else if (window.isWeeklyTextManuallyEdited) {
+                const dayPrefixes = {
+                    'MON': 'mondayNet', 'TUE': 'tuesdayNet', 'WED': 'wednesdayNet',
+                    'THU': 'thursdayNet', 'FRI': 'fridayNet', 'SAT': 'saturdayNet', 'SUN': 'sundayNet'
+                };
+                for (const [pfx, key] of Object.entries(dayPrefixes)) {
+                    if (upper.startsWith(pfx + ' :-') || upper.startsWith(pfx + ':')) {
+                        const { sell, pay } = extractRowNumbers(clean);
+                        if (pay === 0 && !upper.includes('SELL')) {
+                            const signedVal = upper.includes('DENE') ? -Math.abs(sell) : Math.abs(sell);
+                            parsedDays[key] = signedVal;
+                        }
+                    }
+                }
             }
         });
 
@@ -1938,6 +2114,10 @@ window.saveEditedReceipt = async function() {
             dene: finalDene,
             farak: finalMiss
         };
+        if (window.isWeeklyTextManuallyEdited && textVal && textVal.trim()) {
+            payload.formattedWeeklyMessage = textVal;
+            Object.assign(payload, parsedDays);
+        }
 
         try {
             const btn = document.getElementById('btnSaveEditedReceipt');
@@ -1946,19 +2126,20 @@ window.saveEditedReceipt = async function() {
                 btn.textContent = '⏳ Saving Weekly Statement...';
             }
 
-            const res = await fetch(`/api/customers/${custId}`, {
+            const res = await fetch(`/api/weekly-receipts/${numericCustId}?date=${encodeURIComponent(targetDate)}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
 
             if (res.ok) {
+                window.isWeeklyTextManuallyEdited = false;
                 await loadCustomers('', getSelectedMarket());
                 if (typeof loadWeeklyReceipts === 'function') {
-                    await loadWeeklyReceipts();
+                    await loadWeeklyReceipts(targetDate);
                 }
                 if (typeof shareWeeklyWhatsApp === 'function') {
-                    await shareWeeklyWhatsApp(custId);
+                    await shareWeeklyWhatsApp(numericCustId);
                 }
                 alert('✅ Weekly Statement receipt updated successfully!');
             } else {
@@ -1980,43 +2161,96 @@ window.saveEditedReceipt = async function() {
     // --- 2. DAILY RECEIPT UPDATE (Updates Today's Trade Entry) ---
     let customerObj = null;
     if (window.customersData && window.customersData.length > 0) {
-        customerObj = window.customersData.find(c => c.id == custId);
+        customerObj = window.customersData.find(c => c.id == numericCustId);
     }
 
-    let poSell = parseFloat(document.getElementById('editPoSell') ? document.getElementById('editPoSell').value : 0) || 0;
-    let poPay = parseFloat(document.getElementById('editPoPay') ? document.getElementById('editPoPay').value : 0) || 0;
-    let pcSell = parseFloat(document.getElementById('editPcSell') ? document.getElementById('editPcSell').value : 0) || 0;
-    let pcPay = parseFloat(document.getElementById('editPcPay') ? document.getElementById('editPcPay').value : 0) || 0;
-    let magilYene = parseFloat(document.getElementById('editMagilYene') ? document.getElementById('editMagilYene').value : 0) || 0;
-    let magilDene = parseFloat(document.getElementById('editMagilDene') ? document.getElementById('editMagilDene').value : 0) || 0;
-    let missPayment = parseFloat(document.getElementById('editMissPayment') ? document.getElementById('editMissPayment').value : 0) || 0;
-    const txDate = document.getElementById('txDate') ? document.getElementById('txDate').value : new Date().toISOString().split('T')[0];
+    let receiptDate = null;
+    if (modalEl && modalEl.getAttribute('data-receipt-date')) {
+        receiptDate = modalEl.getAttribute('data-receipt-date');
+    }
 
-    // Fallback parsing from textVal if quick fields are 0
+    if (!receiptDate && textVal) {
+        const dateMatch = textVal.match(/\*?Date:\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})\*?/i);
+        if (dateMatch) {
+            const day = dateMatch[1].padStart(2, '0');
+            const month = dateMatch[2].padStart(2, '0');
+            let year = dateMatch[3];
+            if (year.length === 2) year = '20' + year;
+            receiptDate = `${year}-${month}-${day}`;
+        }
+    }
+
+    let txDateEl = document.getElementById('txDate');
+    let globalDateEl = document.getElementById('globalDatePicker');
+    let txDate = receiptDate || (txDateEl && txDateEl.value ? txDateEl.value : null) || (globalDateEl && globalDateEl.value ? globalDateEl.value : null) || new Date().toISOString().split('T')[0];
+
+    let parsedPoSell = null, parsedPoPay = null;
+    let parsedPcSell = null, parsedPcPay = null;
+    let parsedMagilYene = null, parsedMagilDene = null;
+    let parsedMiss = null;
+    let parsedPagar = null;
+
+    // 1. First parse current numbers directly from textVal so manual text edits are captured
     if (textVal) {
         const textLines = textVal.split('\n');
         textLines.forEach(l => {
             const clean = l.replace(/\*/g, '').trim();
             const upper = clean.toUpperCase();
-            if (upper.startsWith('PO :-') || upper.startsWith('PO:')) {
+            if (/^PO[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
                 const { sell, pay } = extractRowNumbers(clean);
-                if (poSell === 0 && sell) poSell = sell;
-                if (poPay === 0 && pay) poPay = pay;
-            } else if (upper.startsWith('PC :-') || upper.startsWith('PC:')) {
+                parsedPoSell = sell;
+                parsedPoPay = pay;
+            } else if (/^PC[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
                 const { sell, pay } = extractRowNumbers(clean);
-                if (pcSell === 0 && sell) pcSell = sell;
-                if (pcPay === 0 && pay) pcPay = pay;
+                parsedPcSell = sell;
+                parsedPcPay = pay;
             } else if (upper.includes('MAGIL YENE')) {
                 const { sell, pay } = extractRowNumbers(clean);
-                if (magilYene === 0) magilYene = sell || pay;
+                parsedMagilYene = sell || pay;
             } else if (upper.includes('MAGIL DENE')) {
                 const { sell, pay } = extractRowNumbers(clean);
-                if (magilDene === 0) magilDene = sell || pay;
+                parsedMagilDene = sell || pay;
+            } else if (upper.includes('MAGIL')) {
+                const { sell, pay } = extractRowNumbers(clean);
+                if (upper.includes('DENE')) {
+                    parsedMagilDene = sell || pay;
+                } else {
+                    parsedMagilYene = sell || pay;
+                }
             } else if (upper.includes('MISS') || upper.includes('FARAK')) {
                 const { sell, pay } = extractRowNumbers(clean);
-                if (missPayment === 0) missPayment = pay || sell;
+                parsedMiss = pay || sell;
+            } else if (/^PAGAR[\s:\-]+/i.test(clean) || upper.startsWith('PAGAR')) {
+                const { sell, pay } = extractRowNumbers(clean);
+                parsedPagar = sell || pay;
             }
         });
+    }
+
+    // 2. Override with quick input field values if explicitly entered by user (including 0)
+    const getElNum = (id, fallback) => {
+        const el = document.getElementById(id);
+        if (el && el.value !== '' && !isNaN(parseFloat(el.value))) {
+            return parseFloat(el.value);
+        }
+        return fallback;
+    };
+
+    let poSell = getElNum('editPoSell', parsedPoSell !== null ? parsedPoSell : 0);
+    let poPay = getElNum('editPoPay', parsedPoPay !== null ? parsedPoPay : 0);
+    let pcSell = getElNum('editPcSell', parsedPcSell !== null ? parsedPcSell : 0);
+    let pcPay = getElNum('editPcPay', parsedPcPay !== null ? parsedPcPay : 0);
+    let magilYene = getElNum('editMagilYene', parsedMagilYene !== null ? parsedMagilYene : 0);
+    let magilDene = getElNum('editMagilDene', parsedMagilDene !== null ? parsedMagilDene : 0);
+    let missPayment = getElNum('editMissPayment', parsedMiss !== null ? parsedMiss : 0);
+
+    let pagarVal = 0;
+    if (parsedPagar !== null) {
+        pagarVal = parsedPagar;
+    } else if (textVal && !textVal.toUpperCase().includes('PAGAR')) {
+        pagarVal = 0;
+    } else if (customerObj && isPagarEnabledForCustomer(customerObj)) {
+        pagarVal = customerObj.pagar || 0;
     }
 
     const styleEl = document.getElementById('tradeReceiptStyle');
@@ -2025,10 +2259,9 @@ window.saveEditedReceipt = async function() {
     const effectiveShareRate = isShareEnabled ? (parseFloat(document.getElementById('shareRatePercent')?.value) || 40.0) : 100.0;
     const isCommEnabled = isCommEnabledForCustomer(customerObj);
     const commPercent = isCommEnabled ? (parseFloat(document.getElementById('commPercent')?.value) || (customerObj?.commissionRate != null ? customerObj.commissionRate : 10.0)) : 10.0;
-    const pagarVal = (customerObj && isPagarEnabledForCustomer(customerObj)) ? (customerObj.pagar || 0) : 0;
 
     const payload = {
-        customerId: parseInt(custId),
+        customerId: numericCustId,
         transactionDate: txDate,
         sellPo: poSell,
         sellPc: pcSell,
@@ -2065,7 +2298,23 @@ window.saveEditedReceipt = async function() {
                 await loadWeeklyReceipts();
             }
             await loadDashboardMetrics();
-            await triggerWhatsApp(custId, false);
+
+            const selectedCustId = document.getElementById('selectCustomer') ? document.getElementById('selectCustomer').value : '';
+            if (selectedCustId && selectedCustId == numericCustId) {
+                const poSellInput = document.querySelector('#dynamicMarketInputs .market-input[data-session="PO"][data-type="sell"]');
+                const poPayInput = document.querySelector('#dynamicMarketInputs .market-input[data-session="PO"][data-type="payment"]');
+                if (poSellInput) poSellInput.value = poSell > 0 ? poSell : '';
+                if (poPayInput) poPayInput.value = poPay > 0 ? poPay : '';
+
+                if (document.getElementById('tradeYene')) document.getElementById('tradeYene').value = magilYene > 0 ? magilYene : '';
+                if (document.getElementById('tradeDene')) document.getElementById('tradeDene').value = magilDene > 0 ? magilDene : '';
+                if (document.getElementById('farakAmount')) document.getElementById('farakAmount').value = missPayment !== 0 ? missPayment : '';
+            }
+
+            await triggerWhatsApp(numericCustId, false, true, txDate);
+            if (typeof populateAndRenderReceiptsDropdown === 'function') {
+                populateAndRenderReceiptsDropdown(txDate);
+            }
 
             alert('✅ Daily Receipt updated successfully! Today\'s Total Sell (PO & PC sell), Payments, Commission, and Ledgers have been updated everywhere across the application.');
         } else {
@@ -2653,12 +2902,12 @@ function updateCalculatedValuesInText(text) {
                 if (pagarLine) pagarVal = extractRowNumbers(pagarLine.replace(/\*/g, '')).sell;
             }
             const netAfterPagar = netAfterComm - pagarVal;
+            const netAfterMp = netAfterPagar - missPaymentVal;
 
-            const shareVal = (hasShareLine && sharePct > 0) ? Math.round(netAfterPagar * (sharePct / 100)) : 0;
-            const netAfterShare = (hasShareLine && shareVal > 0) ? netAfterPagar - shareVal : netAfterPagar;
-            const netAfterMp = netAfterShare - missPaymentVal;
+            const shareVal = (hasShareLine && sharePct > 0) ? Math.round(netAfterMp * (sharePct / 100)) : 0;
+            const netAfterShare = (hasShareLine && shareVal > 0) ? netAfterMp - shareVal : netAfterMp;
 
-            const finalBal = netAfterMp + magilYeneVal - magilDeneVal;
+            const finalBal = netAfterShare + magilYeneVal - magilDeneVal;
 
             // Build reconstructed lines in exact order
             let resultLines = [];
@@ -2697,18 +2946,18 @@ function updateCalculatedValuesInText(text) {
                 resultLines.push(`*TOTAL :-*            ${netAfterPagar.toLocaleString('en-IN')}`);
             }
 
-            if (hasShareLine && shareVal > 0) {
-                resultLines.push('----------------------------------');
-                resultLines.push(`*(${sharePct}%) :-*                       -${shareVal.toLocaleString('en-IN')}`);
-                resultLines.push('----------------------------------');
-                resultLines.push(`*TOTAL :-*            ${netAfterShare.toLocaleString('en-IN')} ${netAfterShare >= 0 ? 'yeṇe' : 'dene'}`);
-            }
-
             if (missPaymentVal > 0) {
                 resultLines.push('----------------------------------');
                 resultLines.push(`*MISS PAYMENT :-*                 -${missPaymentVal.toLocaleString('en-IN')}`);
                 resultLines.push('----------------------------------');
                 resultLines.push(`*TOTAL :-*            ${netAfterMp.toLocaleString('en-IN')} ${netAfterMp >= 0 ? 'yeṇe' : 'dene'}`);
+            }
+
+            if (hasShareLine && shareVal > 0) {
+                resultLines.push('----------------------------------');
+                resultLines.push(`*(${sharePct}%) :-*                       -${shareVal.toLocaleString('en-IN')}`);
+                resultLines.push('----------------------------------');
+                resultLines.push(`*TOTAL :-*            ${netAfterShare.toLocaleString('en-IN')} ${netAfterShare >= 0 ? 'yeṇe' : 'dene'}`);
             }
 
             if (magilYeneVal > 0) {
@@ -2849,11 +3098,11 @@ function updateCalculatedValuesInText(text) {
     lines.forEach(l => {
         const clean = l.replace(/\*/g, '').trim();
         const upper = clean.toUpperCase();
-        if (upper.startsWith('PO :-') || upper.startsWith('PO:')) {
+        if (/^PO[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
             const { sell, pay } = extractRowNumbers(clean);
             sellPo = sell;
             payPo = pay;
-        } else if (upper.startsWith('PC :-') || upper.startsWith('PC:')) {
+        } else if (/^PC[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
             const { sell, pay } = extractRowNumbers(clean);
             sellPc = sell;
             payPc = pay;
@@ -2914,15 +3163,25 @@ function updateCalculatedValuesInText(text) {
             } else if (totalCount === 2) {
                 return line.replace(/:-.*/, `:- ${totalAfterComm.toLocaleString('en-IN')}`);
             } else if (totalCount === 3) {
-                return line.replace(/:-.*/, `:- ${Math.abs(subtotal).toLocaleString('en-IN')}`);
+                const subSuffix = subtotal >= 0 ? 'yene' : 'dene';
+                return line.replace(/:-.*/, `:- ${Math.abs(subtotal).toLocaleString('en-IN')} ${subSuffix}`);
             }
         } else if (upper.includes('COM (') || upper.includes('COMMISSION')) {
             return line.replace(/:-.*/, `:- ${commVal.toLocaleString('en-IN')}`);
         } else if (upper.startsWith('REMAINING :-') || upper.startsWith('REMAINING:')) {
-            return line.replace(/:-.*/, `:- ${remaining.toLocaleString('en-IN')}`);
+            const hasPagar = lines.some(l => l.replace(/\*/g, '').trim().toUpperCase().startsWith('PAGAR'));
+            const hasShare = lines.some(l => l.replace(/\*/g, '').trim().toUpperCase().includes('%):-'));
+            if (!hasPagar && !hasShare) {
+                const remSuffix = remaining >= 0 ? 'yene' : 'dene';
+                return line.replace(/:-.*/, `:- ${Math.abs(remaining).toLocaleString('en-IN')} ${remSuffix}`);
+            } else {
+                return line.replace(/:-.*/, `:- ${remaining.toLocaleString('en-IN')}`);
+            }
         } else if (upper.startsWith('SUBTOTAL :-') || upper.startsWith('SUBTOTAL:')) {
-            return line.replace(/:-.*/, `:- ${Math.abs(subtotal).toLocaleString('en-IN')}`);
+            const subSuffix = subtotal >= 0 ? 'yene' : 'dene';
+            return line.replace(/:-.*/, `:- ${Math.abs(subtotal).toLocaleString('en-IN')} ${subSuffix}`);
         } else if (upper.includes('TOTAL BALANCE DUE')) {
+            const balSuffix = netBal >= 0 ? 'yene' : 'dene';
             return line.replace(/TOTAL BALANCE DUE.*/i, `TOTAL BALANCE DUE ${absBalStr} ${balSuffix}`);
         }
         return line;
@@ -2945,11 +3204,11 @@ function populateQuickFieldsFromText(text) {
         const clean = line.replace(/\*/g, '').trim();
         const upper = clean.toUpperCase();
 
-        if (upper.startsWith('PO :-') || upper.startsWith('PO:')) {
+        if (/^PO[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
             const { sell, pay } = extractRowNumbers(clean);
             poSell = sell;
             poPay = pay;
-        } else if (upper.startsWith('PC :-') || upper.startsWith('PC:')) {
+        } else if (/^PC[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
             const { sell, pay } = extractRowNumbers(clean);
             pcSell = sell;
             pcPay = pay;
@@ -3003,6 +3262,7 @@ function getQuickFieldValue(weeklyId, dailyId) {
 }
 
 window.onWeeklyQuickFieldEdited = function() {
+    window.isWeeklyTextManuallyEdited = false;
     const magilYene = getQuickFieldValue('editWeeklyMagilYene', 'editMagilYene');
     const magilDene = getQuickFieldValue('editWeeklyMagilDene', 'editMagilDene');
     const missPayment = getQuickFieldValue('editWeeklyMissPayment', 'editMissPayment');
@@ -3096,9 +3356,9 @@ function onQuickFieldEdited() {
         const clean = line.replace(/\*/g, '').trim();
         const upper = clean.toUpperCase();
 
-        if (upper.startsWith('PO :-') || upper.startsWith('PO:')) {
+        if (/^PO[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
             return line.replace(/:-.*/, `:- ${sellPo.toLocaleString('en-IN')} : ${payPo.toLocaleString('en-IN')}`);
-        } else if (upper.startsWith('PC :-') || upper.startsWith('PC:')) {
+        } else if (/^PC[\s:\-]+/i.test(clean) && !upper.includes('TOTAL')) {
             return line.replace(/:-.*/, `:- ${sellPc.toLocaleString('en-IN')} : ${payPc.toLocaleString('en-IN')}`);
         } else if (upper.includes('MAGIL YENE')) {
             hasMagilYene = true;
@@ -3161,6 +3421,7 @@ function onQuickFieldEdited() {
 function onReceiptTextEdited() {
     const editText = document.getElementById('waReceiptEditText');
     if (!editText) return;
+    window.isWeeklyTextManuallyEdited = true;
 
     let newText = editText.value;
     const autoCalc = document.getElementById('chkAutoCalc') ? document.getElementById('chkAutoCalc').checked : true;
@@ -3170,6 +3431,7 @@ function onReceiptTextEdited() {
     }
 
     currentFormattedMessage = newText;
+    populateQuickFieldsFromText(newText);
 
     let cleanMobile = currentCleanMobile || '';
     const encodedMsg = encodeURIComponent(newText || '');
@@ -3429,45 +3691,82 @@ async function deleteUserAccess(id) {
 
 // --- Dedicated Weekly Settings Modal Handlers ---
 window.openWeeklyEditModal = async function(custId) {
-    const customer = (window.customersData || customersData || []).find(c => c.id == custId);
-    if (!customer) return;
+    if (!custId) return;
+    let customer = (window.customersData || customersData || []).find(c => c.id == custId);
+    if (!customer) {
+        try {
+            const res = await fetch(`/api/customers/${custId}`);
+            if (res.ok) customer = await res.json();
+        } catch(e) {
+            console.warn('Error fetching customer for weekly modal:', e);
+        }
+    }
+    const weeklyItem = (weeklyReceiptsData || []).find(w => w.customerId == custId);
+    if (!customer && !weeklyItem) return;
 
-    const isWeekly30Checked = (customer.weeklyShare30ProfitOnly === true || customer.weeklyShare30ProfitOnly === 'true');
+    const src = weeklyItem || customer;
+    const custName = (weeklyItem && weeklyItem.customerName) || (customer && customer.name) || 'Customer';
+    const isWeekly30Checked = (src.weeklyShare30ProfitOnly === true || src.weeklyShare30ProfitOnly === 'true');
 
-    if (document.getElementById('editWeeklyCustId')) document.getElementById('editWeeklyCustId').value = customer.id;
-    if (document.getElementById('weeklyEditTitle')) document.getElementById('weeklyEditTitle').textContent = `✏️ Weekly Settings: ${customer.name}`;
+    if (document.getElementById('weeklyMarketGroupSelect')) {
+        document.getElementById('weeklyMarketGroupSelect').value = src.marketGroup ? src.marketGroup : 'SY';
+    }
+    if (document.getElementById('editWeeklyCustId')) document.getElementById('editWeeklyCustId').value = custId;
+    if (document.getElementById('weeklyEditTitle')) document.getElementById('weeklyEditTitle').textContent = `✏️ Weekly Commission - ${custName}`;
     if (document.getElementById('weeklyCommInput')) {
-        document.getElementById('weeklyCommInput').value = (customer.weeklyCommissionRate != null && customer.weeklyCommissionRate > 0) ? customer.weeklyCommissionRate : '';
+        document.getElementById('weeklyCommInput').value = (src.weeklyCommissionRate != null && src.weeklyCommissionRate > 0) ? src.weeklyCommissionRate : '';
     }
+    const pagarSrc = weeklyItem ? weeklyItem.pagar : customer.weeklyPagar;
     if (document.getElementById('weeklyPagarModalInput')) {
-        document.getElementById('weeklyPagarModalInput').value = (customer.weeklyPagar != null && customer.weeklyPagar > 0) ? customer.weeklyPagar : '';
+        document.getElementById('weeklyPagarModalInput').value = (pagarSrc != null && pagarSrc > 0) ? pagarSrc : '';
     }
+    const shareRateSrc = weeklyItem ? weeklyItem.shareRate : customer.weeklyShareRate;
     if (document.getElementById('weeklyShareRateModalInput')) {
-        document.getElementById('weeklyShareRateModalInput').value = (customer.weeklyShareRate != null && customer.weeklyShareRate > 0 && customer.weeklyShareRate < 100) ? customer.weeklyShareRate : '';
+        document.getElementById('weeklyShareRateModalInput').value = (shareRateSrc != null && shareRateSrc > 0 && shareRateSrc < 100) ? shareRateSrc : '';
     }
     if (document.getElementById('weeklyShare30ModalChk')) document.getElementById('weeklyShare30ModalChk').checked = isWeekly30Checked;
-    if (document.getElementById('weeklyShare30Val')) document.getElementById('weeklyShare30Val').value = customer.weeklyShare30ProfitOnlyRate != null ? customer.weeklyShare30ProfitOnlyRate : 30.0;
+    if (document.getElementById('weeklyShare30Val')) document.getElementById('weeklyShare30Val').value = src.weeklyShare30ProfitOnlyRate != null ? src.weeklyShare30ProfitOnlyRate : 30.0;
     if (document.getElementById('weeklyShare30Container')) document.getElementById('weeklyShare30Container').style.display = isWeekly30Checked ? 'block' : 'none';
+
+    if (document.getElementById('weeklyFarakModalInput')) {
+        document.getElementById('weeklyFarakModalInput').value = src.farak != null ? src.farak : '';
+    }
+    if (document.getElementById('weeklyYeneModalInput')) {
+        document.getElementById('weeklyYeneModalInput').value = src.yene != null ? src.yene : '';
+    }
+    if (document.getElementById('weeklyDeneModalInput')) {
+        document.getElementById('weeklyDeneModalInput').value = src.dene != null ? src.dene : '';
+    }
 
     openModal('weeklyEditModal');
 };
+
 
 window.saveWeeklyCommission = async function() {
     const custId = document.getElementById('editWeeklyCustId') ? document.getElementById('editWeeklyCustId').value : '';
     if (!custId) return;
 
+    const targetDate = currentWeeklyDate || document.getElementById('weeklyDatePicker')?.value || document.getElementById('globalDatePicker')?.value || getLocalTodayDateStr();
+    const groupVal = document.getElementById('weeklyMarketGroupSelect') ? document.getElementById('weeklyMarketGroupSelect').value : 'SY';
     const commRaw = document.getElementById('weeklyCommInput')?.value?.trim();
     const pagarRaw = document.getElementById('weeklyPagarModalInput')?.value?.trim();
     const shareRaw = document.getElementById('weeklyShareRateModalInput')?.value?.trim();
+    const farakRaw = document.getElementById('weeklyFarakModalInput')?.value?.trim();
+    const yeneRaw = document.getElementById('weeklyYeneModalInput')?.value?.trim();
+    const deneRaw = document.getElementById('weeklyDeneModalInput')?.value?.trim();
 
     const commRate = (commRaw !== '' && !isNaN(parseFloat(commRaw))) ? parseFloat(commRaw) : 0;
     const pagarVal = (pagarRaw !== '' && !isNaN(parseFloat(pagarRaw))) ? parseFloat(pagarRaw) : 0;
     const shareRate = (shareRaw !== '' && !isNaN(parseFloat(shareRaw))) ? parseFloat(shareRaw) : 0;
+    const farakVal = (farakRaw !== '' && !isNaN(parseFloat(farakRaw))) ? parseFloat(farakRaw) : 0;
+    const yeneVal = (yeneRaw !== '' && !isNaN(parseFloat(yeneRaw))) ? parseFloat(yeneRaw) : 0;
+    const deneVal = (deneRaw !== '' && !isNaN(parseFloat(deneRaw))) ? parseFloat(deneRaw) : 0;
 
     const share30 = document.getElementById('weeklyShare30ModalChk') ? document.getElementById('weeklyShare30ModalChk').checked : false;
     const share30Rate = parseFloat(document.getElementById('weeklyShare30Val')?.value) || 30.0;
 
     const payload = {
+        marketGroup: groupVal,
         weeklyCommissionEnabled: commRate > 0,
         weeklyCommissionRate: commRate,
         weeklyPagarEnabled: pagarVal > 0,
@@ -3475,11 +3774,14 @@ window.saveWeeklyCommission = async function() {
         weeklyShareEnabled: shareRate > 0 && shareRate < 100,
         weeklyShareRate: shareRate,
         weeklyShare30ProfitOnly: share30,
-        weeklyShare30ProfitOnlyRate: share30Rate
+        weeklyShare30ProfitOnlyRate: share30Rate,
+        farak: farakVal,
+        yene: yeneVal,
+        dene: deneVal
     };
 
     try {
-        const res = await fetch(`/api/customers/${custId}`, {
+        const res = await fetch(`/api/weekly-receipts/${custId}?date=${encodeURIComponent(targetDate)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload)
@@ -3489,7 +3791,7 @@ window.saveWeeklyCommission = async function() {
             closeModal('weeklyEditModal');
             await loadCustomers('', getSelectedMarket());
             if (typeof loadWeeklyReceipts === 'function') {
-                await loadWeeklyReceipts();
+                await loadWeeklyReceipts(targetDate);
             }
             if (typeof shareWeeklyWhatsApp === 'function') {
                 await shareWeeklyWhatsApp(custId);
@@ -3542,6 +3844,8 @@ setInterval(async () => {
         }
     }
 }, 3000);
+
+
 
 
 

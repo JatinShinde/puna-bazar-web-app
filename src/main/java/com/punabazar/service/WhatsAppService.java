@@ -64,7 +64,7 @@ public class WhatsAppService {
         BigDecimal afterPayVal = totalAfterCommVal.subtract(totalPaymentVal);
 
         BigDecimal pagarVal = BigDecimal.ZERO;
-        if (tx.getPagarAmount() != null && tx.getPagarAmount().compareTo(BigDecimal.ZERO) > 0) {
+        if (tx.getPagarAmount() != null) {
             pagarVal = tx.getPagarAmount();
         } else if (customer != null && Boolean.TRUE.equals(customer.getPagarEnabled()) && customer.getPagar() != null) {
             pagarVal = customer.getPagar();
@@ -173,7 +173,16 @@ public class WhatsAppService {
                                                 BigDecimal payPoParam, BigDecimal payPcParam,
                                                 BigDecimal farakParam, BigDecimal pagarParam,
                                                 BigDecimal yeneParam, BigDecimal deneParam) {
-        return generateStatement(customerId, styleOverride, sellPoParam, sellPcParam, payPoParam, payPcParam, farakParam, pagarParam, yeneParam, deneParam, null);
+        return generateStatement(customerId, styleOverride, sellPoParam, sellPcParam, payPoParam, payPcParam, farakParam, pagarParam, yeneParam, deneParam, (Transaction) null, null);
+    }
+
+    public WhatsAppStatementDTO generateStatement(Long customerId, String styleOverride,
+                                                BigDecimal sellPoParam, BigDecimal sellPcParam,
+                                                BigDecimal payPoParam, BigDecimal payPcParam,
+                                                BigDecimal farakParam, BigDecimal pagarParam,
+                                                BigDecimal yeneParam, BigDecimal deneParam,
+                                                java.time.LocalDate targetDate) {
+        return generateStatement(customerId, styleOverride, sellPoParam, sellPcParam, payPoParam, payPcParam, farakParam, pagarParam, yeneParam, deneParam, (Transaction) null, targetDate);
     }
 
     public WhatsAppStatementDTO generateStatement(Long customerId, String styleOverride,
@@ -182,6 +191,15 @@ public class WhatsAppService {
                                                 BigDecimal farakParam, BigDecimal pagarParam,
                                                 BigDecimal yeneParam, BigDecimal deneParam,
                                                 Transaction targetTx) {
+        return generateStatement(customerId, styleOverride, sellPoParam, sellPcParam, payPoParam, payPcParam, farakParam, pagarParam, yeneParam, deneParam, targetTx, null);
+    }
+
+    public WhatsAppStatementDTO generateStatement(Long customerId, String styleOverride,
+                                                BigDecimal sellPoParam, BigDecimal sellPcParam,
+                                                BigDecimal payPoParam, BigDecimal payPcParam,
+                                                BigDecimal farakParam, BigDecimal pagarParam,
+                                                BigDecimal yeneParam, BigDecimal deneParam,
+                                                Transaction targetTx, java.time.LocalDate targetDate) {
         Customer customer = customerRepository.findById(customerId)
                 .orElseThrow(() -> new RuntimeException("Customer not found with ID: " + customerId));
 
@@ -190,8 +208,18 @@ public class WhatsAppService {
 
         Transaction latestTx = targetTx;
         if (latestTx == null) {
-            List<Transaction> txs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(customerId);
-            latestTx = txs.isEmpty() ? null : txs.get(0);
+            if (targetDate != null) {
+                List<Transaction> txs = transactionRepository.findByCustomerIdAndTransactionDate(customerId, targetDate);
+                if (txs != null && !txs.isEmpty()) {
+                    latestTx = txs.get(0);
+                } else {
+                    List<Transaction> allTxs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(customerId);
+                    latestTx = allTxs.isEmpty() ? null : allTxs.get(0);
+                }
+            } else {
+                List<Transaction> txs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(customerId);
+                latestTx = txs.isEmpty() ? null : txs.get(0);
+            }
         }
 
         String rawCity = customer.getCity() != null && !customer.getCity().trim().isEmpty() 
@@ -220,17 +248,19 @@ public class WhatsAppService {
         BigDecimal farakVal = BigDecimal.ZERO;
         if (farakParam != null && farakParam.compareTo(BigDecimal.ZERO) != 0) {
             farakVal = farakParam;
-        } else if (latestTx != null && latestTx.getFarak() != null && latestTx.getFarak().compareTo(BigDecimal.ZERO) != 0) {
+        } else if (latestTx != null && latestTx.getFarak() != null) {
             farakVal = latestTx.getFarak();
-        } else if (customer != null && customer.getFarak() != null && customer.getFarak().compareTo(BigDecimal.ZERO) != 0) {
+        } else if (customer != null && customer.getFarak() != null) {
             farakVal = customer.getFarak();
         }
 
         BigDecimal pagarVal = BigDecimal.ZERO;
-        if (pagarParam != null) {
+        if (pagarParam != null && pagarParam.compareTo(BigDecimal.ZERO) >= 0) {
             pagarVal = pagarParam;
         } else if (latestTx != null && latestTx.getPagarAmount() != null) {
             pagarVal = latestTx.getPagarAmount();
+        } else if (customer != null && Boolean.TRUE.equals(customer.getPagarEnabled()) && customer.getPagar() != null) {
+            pagarVal = customer.getPagar();
         }
 
         BigDecimal totalSellVal = sellPoVal.add(sellPcVal);
@@ -257,30 +287,41 @@ public class WhatsAppService {
             yeneVal = yeneParam != null ? yeneParam : BigDecimal.ZERO;
             deneVal = deneParam != null ? deneParam : BigDecimal.ZERO;
         } else if (latestTx != null && latestTx.getMagilBaki() != null) {
-            BigDecimal txMagil = latestTx.getMagilBaki();
-            if (txMagil.compareTo(BigDecimal.ZERO) > 0) {
-                yeneVal = txMagil;
-            } else if (txMagil.compareTo(BigDecimal.ZERO) < 0) {
-                deneVal = txMagil.abs();
+            if (latestTx.getMagilBaki().compareTo(BigDecimal.ZERO) > 0) {
+                yeneVal = latestTx.getMagilBaki();
+                deneVal = BigDecimal.ZERO;
+            } else if (latestTx.getMagilBaki().compareTo(BigDecimal.ZERO) < 0) {
+                deneVal = latestTx.getMagilBaki().abs();
+                yeneVal = BigDecimal.ZERO;
+            } else {
+                yeneVal = BigDecimal.ZERO;
+                deneVal = BigDecimal.ZERO;
+            }
+        } else if (latestLedger != null && latestLedger.getPreviousBalance() != null) {
+            if (latestLedger.getPreviousBalance().compareTo(BigDecimal.ZERO) > 0) {
+                yeneVal = latestLedger.getPreviousBalance();
+                deneVal = BigDecimal.ZERO;
+            } else if (latestLedger.getPreviousBalance().compareTo(BigDecimal.ZERO) < 0) {
+                deneVal = latestLedger.getPreviousBalance().abs();
+                yeneVal = BigDecimal.ZERO;
+            } else {
+                yeneVal = BigDecimal.ZERO;
+                deneVal = BigDecimal.ZERO;
+            }
+        } else if (customer != null && ((customer.getYene() != null && customer.getYene().compareTo(BigDecimal.ZERO) > 0) || (customer.getDene() != null && customer.getDene().compareTo(BigDecimal.ZERO) > 0))) {
+            yeneVal = customer.getYene() != null ? customer.getYene() : BigDecimal.ZERO;
+            deneVal = customer.getDene() != null ? customer.getDene() : BigDecimal.ZERO;
+        } else if (customer != null && customer.getMagilBaki() != null && customer.getMagilBaki().compareTo(BigDecimal.ZERO) != 0) {
+            if ("DENE".equalsIgnoreCase(customer.getBalanceType()) || customer.getMagilBaki().compareTo(BigDecimal.ZERO) < 0) {
+                deneVal = customer.getMagilBaki().abs();
+                yeneVal = BigDecimal.ZERO;
+            } else {
+                yeneVal = customer.getMagilBaki().abs();
+                deneVal = BigDecimal.ZERO;
             }
         } else {
-            if (customer != null && customer.getYene() != null && customer.getYene().compareTo(BigDecimal.ZERO) > 0) {
-                yeneVal = customer.getYene();
-            } else if (customer != null && customer.getDene() != null && customer.getDene().compareTo(BigDecimal.ZERO) > 0) {
-                deneVal = customer.getDene();
-            } else if (customer != null && customer.getMagilBaki() != null && customer.getMagilBaki().compareTo(BigDecimal.ZERO) > 0) {
-                if ("DENE".equalsIgnoreCase(customer.getBalanceType())) {
-                    deneVal = customer.getMagilBaki();
-                } else {
-                    yeneVal = customer.getMagilBaki();
-                }
-            } else if (customer != null && customer.getPreviousBalance() != null && customer.getPreviousBalance().compareTo(BigDecimal.ZERO) != 0) {
-                if (customer.getPreviousBalance().compareTo(BigDecimal.ZERO) > 0) {
-                    yeneVal = customer.getPreviousBalance();
-                } else {
-                    deneVal = customer.getPreviousBalance().abs();
-                }
-            }
+            yeneVal = BigDecimal.ZERO;
+            deneVal = BigDecimal.ZERO;
         }
 
         BigDecimal netOpening = yeneVal.subtract(deneVal);
@@ -308,6 +349,9 @@ public class WhatsAppService {
         if (latestTx != null && latestTx.getTransactionDate() != null) {
             java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy");
             dateStr = latestTx.getTransactionDate().format(dtf);
+        } else if (targetDate != null) {
+            java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy");
+            dateStr = targetDate.format(dtf);
         } else {
             java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yy");
             dateStr = java.time.LocalDate.now().format(dtf);
@@ -316,16 +360,17 @@ public class WhatsAppService {
         StringBuilder sb = new StringBuilder();
         BigDecimal netBalanceVal;
 
-        if ("TYPE_1".equals(receiptStyle) || "FARAK_SHARE".equals(receiptStyle)) {
-            String dateFormatted = dateStr;
-            if (latestTx != null && latestTx.getTransactionDate() != null) {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = latestTx.getTransactionDate().format(dtf);
-            } else {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = java.time.LocalDate.now().format(dtf);
-            }
+        java.time.format.DateTimeFormatter dtfLong = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        String dateFormatted;
+        if (latestTx != null && latestTx.getTransactionDate() != null) {
+            dateFormatted = latestTx.getTransactionDate().format(dtfLong);
+        } else if (targetDate != null) {
+            dateFormatted = targetDate.format(dtfLong);
+        } else {
+            dateFormatted = java.time.LocalDate.now().format(dtfLong);
+        }
 
+        if ("TYPE_1".equals(receiptStyle) || "FARAK_SHARE".equals(receiptStyle)) {
             sb.append("*Date: ").append(dateFormatted).append("*\n");
             sb.append(formatCenteredCity(rawCity)).append("\n\n");
             sb.append(formatTableHeader()).append("\n");
@@ -344,15 +389,49 @@ public class WhatsAppService {
             sb.append("---------------------------------\n");
 
             BigDecimal runningNet1 = afterPayVal;
-            sb.append("*REMAINING:-       ").append(fmtNum(runningNet1)).append("*\n");
-
             boolean hasFarak = (farakVal != null && farakVal.compareTo(BigDecimal.ZERO) != 0);
             boolean hasPagar = (pagarVal != null && pagarVal.compareTo(BigDecimal.ZERO) > 0);
+            boolean is30ProfitOnly = customer != null && Boolean.TRUE.equals(customer.getShare30ProfitOnly());
+            BigDecimal shareRate = customer != null && customer.getShareRate() != null ? customer.getShareRate() : new BigDecimal("100.00");
+            boolean isShareEnabled = is30ProfitOnly || (shareRate != null && shareRate.compareTo(new BigDecimal("100")) < 0 && shareRate.compareTo(BigDecimal.ZERO) > 0);
+            BigDecimal effectiveShareRate = is30ProfitOnly ? (customer.getShare30ProfitOnlyRate() != null ? customer.getShare30ProfitOnlyRate() : new BigDecimal("30.00")) : (shareRate != null ? shareRate : new BigDecimal("100.00"));
+
+            BigDecimal netSubjectToShare1 = runningNet1;
+            if (hasFarak) {
+                netSubjectToShare1 = netSubjectToShare1.subtract(farakVal);
+            }
+            if (hasPagar) {
+                netSubjectToShare1 = netSubjectToShare1.subtract(pagarVal);
+            }
+
+            BigDecimal shareAmount = BigDecimal.ZERO;
+            if (isShareEnabled) {
+                if (is30ProfitOnly) {
+                    if (netSubjectToShare1.compareTo(BigDecimal.ZERO) > 0) {
+                        shareAmount = netSubjectToShare1.multiply(effectiveShareRate).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
+                    }
+                } else {
+                    shareAmount = netSubjectToShare1.multiply(effectiveShareRate).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
+                }
+            }
+
+            boolean hasDeduction = hasFarak || hasPagar || (isShareEnabled && shareAmount.compareTo(BigDecimal.ZERO) != 0);
+
+            if (hasDeduction) {
+                sb.append("*REMAINING:-       ").append(fmtNum(runningNet1)).append("*\n");
+            } else {
+                String remSuffix = runningNet1.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*REMAINING:-       ").append(fmtNum(runningNet1.abs())).append(remSuffix).append("*\n");
+            }
 
             if (hasFarak) {
                 sb.append("---------------------------------\n");
                 sb.append("*MISS PAYMENT:-    ").append(fmtNum(farakVal)).append("*\n");
                 runningNet1 = runningNet1.subtract(farakVal);
+                if (hasPagar || (isShareEnabled && shareAmount.compareTo(BigDecimal.ZERO) != 0)) {
+                    sb.append("---------------------------------\n");
+                    sb.append("*TOTAL:-           ").append(fmtNum(runningNet1.abs())).append("*\n");
+                }
             }
 
             if (hasPagar) {
@@ -361,49 +440,22 @@ public class WhatsAppService {
                 runningNet1 = runningNet1.subtract(pagarVal);
             }
 
-            if (hasFarak || hasPagar) {
+            if (isShareEnabled && shareAmount.compareTo(BigDecimal.ZERO) != 0) {
                 sb.append("---------------------------------\n");
-                sb.append("*TOTAL:-           ").append(fmtNum(runningNet1)).append("*\n");
+                sb.append("*(").append(effectiveShareRate.stripTrailingZeros().toPlainString()).append("%):-           ").append(fmtNum(shareAmount)).append("*\n");
+                runningNet1 = runningNet1.subtract(shareAmount);
             }
 
-            boolean is30ProfitOnly = customer != null && Boolean.TRUE.equals(customer.getShare30ProfitOnly());
-            BigDecimal shareRate = customer != null && customer.getShareRate() != null ? customer.getShareRate() : new BigDecimal("100.00");
-            boolean isShareEnabled = is30ProfitOnly || (shareRate != null && shareRate.compareTo(new BigDecimal("100")) < 0 && shareRate.compareTo(BigDecimal.ZERO) > 0);
-            BigDecimal effectiveShareRate = is30ProfitOnly ? (customer.getShare30ProfitOnlyRate() != null ? customer.getShare30ProfitOnlyRate() : new BigDecimal("30.00")) : (shareRate != null ? shareRate : new BigDecimal("100.00"));
-
-            if (isShareEnabled) {
-                BigDecimal shareAmount = BigDecimal.ZERO;
-                if (is30ProfitOnly) {
-                    if (runningNet1.compareTo(BigDecimal.ZERO) > 0) {
-                        shareAmount = runningNet1.multiply(effectiveShareRate).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
-                    }
-                } else {
-                    shareAmount = runningNet1.multiply(effectiveShareRate).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
-                }
-
-                if (shareAmount.compareTo(BigDecimal.ZERO) != 0) {
-                    sb.append("---------------------------------\n");
-                    sb.append("*(").append(effectiveShareRate.stripTrailingZeros().toPlainString()).append("%):-           ").append(fmtNum(shareAmount)).append("*\n");
-                    runningNet1 = runningNet1.subtract(shareAmount);
-                    sb.append("---------------------------------\n");
-                    String todaySuffix = runningNet1.compareTo(BigDecimal.ZERO) < 0 ? " dene" : " yeṇe";
-                    sb.append("*TOTAL:-           ").append(fmtNum(runningNet1)).append(todaySuffix).append("*\n");
-                }
+            if (hasDeduction) {
+                sb.append("---------------------------------\n");
+                String todaySuffix = runningNet1.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*TOTAL:-           ").append(fmtNum(runningNet1.abs())).append(todaySuffix).append("*\n");
             }
 
             BigDecimal todayNet = runningNet1;
             netBalanceVal = todayNet.add(netOpening);
             appendBalanceSection(sb, todayNet, yeneVal, deneVal, netBalanceVal);
         } else if ("TYPE_2".equals(receiptStyle) || "SIMPLE".equals(receiptStyle)) {
-            String dateFormatted = dateStr;
-            if (latestTx != null && latestTx.getTransactionDate() != null) {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = latestTx.getTransactionDate().format(dtf);
-            } else {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = java.time.LocalDate.now().format(dtf);
-            }
-
             sb.append("*Date: ").append(dateFormatted).append("*\n");
             sb.append(formatCenteredCity(rawCity)).append("\n\n");
             sb.append(formatTableHeader()).append("\n");
@@ -418,22 +470,20 @@ public class WhatsAppService {
 
             BigDecimal todayNet = totalSellVal.subtract(totalPaymentVal);
             if (pagarVal != null && pagarVal.compareTo(BigDecimal.ZERO) > 0) {
+                sb.append("*REMAINING:-       ").append(fmtNum(todayNet)).append("*\n");
+                sb.append("---------------------------------\n");
                 sb.append("*PAGAR:-        ").append(fmtNum(pagarVal)).append("*\n");
                 sb.append("---------------------------------\n");
                 todayNet = todayNet.subtract(pagarVal);
+                String todaySuffix = todayNet.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*TOTAL:-           ").append(fmtNum(todayNet.abs())).append(todaySuffix).append("*\n");
+            } else {
+                String remSuffix = todayNet.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*REMAINING:-       ").append(fmtNum(todayNet.abs())).append(remSuffix).append("*\n");
             }
             netBalanceVal = todayNet.add(netOpening);
             appendBalanceSection(sb, todayNet, yeneVal, deneVal, netBalanceVal);
         } else if ("TYPE_5".equals(receiptStyle) || "SHARE_PERCENT".equals(receiptStyle)) {
-            String dateFormatted = dateStr;
-            if (latestTx != null && latestTx.getTransactionDate() != null) {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = latestTx.getTransactionDate().format(dtf);
-            } else {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = java.time.LocalDate.now().format(dtf);
-            }
-
             sb.append("*Date: ").append(dateFormatted).append("*\n");
             sb.append(formatCenteredCity(rawCity)).append("\n\n");
             sb.append(formatTableHeader()).append("\n");
@@ -450,16 +500,18 @@ public class WhatsAppService {
             sb.append("---------------------------------\n");
 
             BigDecimal runningNet5 = afterPayVal;
-            if (pagarVal != null && pagarVal.compareTo(BigDecimal.ZERO) > 0) {
-                sb.append("*PAGAR:-        ").append(fmtNum(pagarVal)).append("*\n");
-                sb.append("---------------------------------\n");
-                runningNet5 = runningNet5.subtract(pagarVal);
-            } else {
-                sb.append("                          *").append(fmtNum(afterPayVal)).append("*\n");
-            }
+            boolean hasPagar5 = (pagarVal != null && pagarVal.compareTo(BigDecimal.ZERO) > 0);
             boolean is30ProfitOnly = customer != null && Boolean.TRUE.equals(customer.getShare30ProfitOnly());
             BigDecimal shareRate = customer != null && customer.getShareRate() != null ? customer.getShareRate() : new BigDecimal("100.00");
             boolean isShareEnabled = is30ProfitOnly || (shareRate != null && shareRate.compareTo(new BigDecimal("100")) < 0 && shareRate.compareTo(BigDecimal.ZERO) > 0);
+
+            if (hasPagar5) {
+                runningNet5 = runningNet5.subtract(pagarVal);
+            }
+            if (farakVal != null && farakVal.compareTo(BigDecimal.ZERO) != 0) {
+                runningNet5 = runningNet5.subtract(farakVal);
+            }
+
             BigDecimal effectiveShareRate = is30ProfitOnly ? new BigDecimal("30.00") : (shareRate != null ? shareRate : new BigDecimal("100.00"));
             BigDecimal shareAmount = BigDecimal.ZERO;
             BigDecimal todayNet = runningNet5;
@@ -468,32 +520,41 @@ public class WhatsAppService {
                 if (is30ProfitOnly) {
                     if (runningNet5.compareTo(BigDecimal.ZERO) > 0) {
                         shareAmount = runningNet5.multiply(effectiveShareRate).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
-                    } else {
-                        shareAmount = BigDecimal.ZERO;
                     }
                 } else {
                     shareAmount = runningNet5.multiply(effectiveShareRate).divide(new BigDecimal("100"), 0, RoundingMode.HALF_UP);
                 }
-
                 todayNet = runningNet5.subtract(shareAmount);
-                if (shareAmount.compareTo(BigDecimal.ZERO) != 0) {
-                    sb.append("            *(").append(effectiveShareRate.stripTrailingZeros().toPlainString()).append("%):-           ").append(fmtNum(shareAmount)).append("*\n");
-                    sb.append("---------------------------------\n");
-                }
+            }
+
+            boolean hasDeduction5 = hasPagar5 || (isShareEnabled && shareAmount.compareTo(BigDecimal.ZERO) != 0);
+
+            if (hasDeduction5) {
+                sb.append("*REMAINING:-       ").append(fmtNum(afterPayVal)).append("*\n");
+            } else {
+                String remSuffix = afterPayVal.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*REMAINING:-       ").append(fmtNum(afterPayVal.abs())).append(remSuffix).append("*\n");
+            }
+
+            if (hasPagar5) {
+                sb.append("---------------------------------\n");
+                sb.append("*PAGAR:-        ").append(fmtNum(pagarVal)).append("*\n");
+            }
+
+            if (isShareEnabled && shareAmount.compareTo(BigDecimal.ZERO) != 0) {
+                sb.append("---------------------------------\n");
+                sb.append("            *(").append(effectiveShareRate.stripTrailingZeros().toPlainString()).append("%):-           ").append(fmtNum(shareAmount)).append("*\n");
+            }
+
+            if (hasDeduction5) {
+                sb.append("---------------------------------\n");
+                String todaySuffix = todayNet.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*TOTAL:-           ").append(fmtNum(todayNet.abs())).append(todaySuffix).append("*\n");
             }
 
             netBalanceVal = todayNet.add(netOpening);
             appendBalanceSection(sb, todayNet, yeneVal, deneVal, netBalanceVal);
         } else if ("TYPE_4".equals(receiptStyle)) {
-            String dateFormatted = dateStr;
-            if (latestTx != null && latestTx.getTransactionDate() != null) {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = latestTx.getTransactionDate().format(dtf);
-            } else {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = java.time.LocalDate.now().format(dtf);
-            }
-
             sb.append("*Date: ").append(dateFormatted).append("*\n");
             sb.append(formatCenteredCity(rawCity)).append("\n\n");
             sb.append(formatTableHeader()).append("\n");
@@ -509,25 +570,22 @@ public class WhatsAppService {
             
             BigDecimal todayNet = afterPayDirect;
             if (pagarVal != null && pagarVal.compareTo(BigDecimal.ZERO) > 0) {
-                sb.append("                          *").append(fmtNum(afterPayDirect)).append("*\n");
+                sb.append("*REMAINING:-       ").append(fmtNum(afterPayDirect)).append("*\n");
+                sb.append("---------------------------------\n");
                 sb.append("*PAGAR:-        ").append(fmtNum(pagarVal)).append("*\n");
                 sb.append("---------------------------------\n");
                 todayNet = afterPayDirect.subtract(pagarVal);
+                String todaySuffix = todayNet.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*TOTAL:-           ").append(fmtNum(todayNet.abs())).append(todaySuffix).append("*\n");
+            } else {
+                String remSuffix = afterPayDirect.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*REMAINING:-       ").append(fmtNum(afterPayDirect.abs())).append(remSuffix).append("*\n");
             }
 
             netBalanceVal = todayNet.add(netOpening);
             appendBalanceSection(sb, todayNet, yeneVal, deneVal, netBalanceVal);
         } else {
             // TYPE_3 or STANDARD (PO, PC, Com, Pay, Pagar, Magil Baki)
-            String dateFormatted = dateStr;
-            if (latestTx != null && latestTx.getTransactionDate() != null) {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = latestTx.getTransactionDate().format(dtf);
-            } else {
-                java.time.format.DateTimeFormatter dtf = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
-                dateFormatted = java.time.LocalDate.now().format(dtf);
-            }
-
             sb.append("*Date: ").append(dateFormatted).append("*\n");
             sb.append(formatCenteredCity(rawCity)).append("\n\n");
             sb.append(formatTableHeader()).append("\n");
@@ -545,10 +603,16 @@ public class WhatsAppService {
 
             BigDecimal todayNet = afterPayVal;
             if (pagarVal != null && pagarVal.compareTo(BigDecimal.ZERO) > 0) {
-                sb.append("                          *").append(fmtNum(afterPayVal)).append("*\n");
+                sb.append("*REMAINING:-       ").append(fmtNum(afterPayVal)).append("*\n");
+                sb.append("---------------------------------\n");
                 sb.append("*PAGAR:-        ").append(fmtNum(pagarVal)).append("*\n");
                 sb.append("---------------------------------\n");
                 todayNet = afterPayVal.subtract(pagarVal);
+                String todaySuffix = todayNet.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*TOTAL:-           ").append(fmtNum(todayNet.abs())).append(todaySuffix).append("*\n");
+            } else {
+                String remSuffix = afterPayVal.compareTo(BigDecimal.ZERO) >= 0 ? " yene" : " dene";
+                sb.append("*REMAINING:-       ").append(fmtNum(afterPayVal.abs())).append(remSuffix).append("*\n");
             }
 
             netBalanceVal = todayNet.add(netOpening);
@@ -600,9 +664,9 @@ public class WhatsAppService {
         if (yeneVal.compareTo(BigDecimal.ZERO) > 0 || deneVal.compareTo(BigDecimal.ZERO) > 0) {
             sb.append("---------------------------------\n");
             if (yeneVal.compareTo(BigDecimal.ZERO) > 0) {
-                sb.append("🔴 *MAGIL YENE :-*   ").append(fmtNum(yeneVal)).append("\n");
+                sb.append("🔴 *MAGIL YENE :-*   ").append(fmtNum(yeneVal)).append(" yene\n");
             } else if (deneVal.compareTo(BigDecimal.ZERO) > 0) {
-                sb.append("🔴 *MAGIL DENE :-*   ").append(fmtNum(deneVal)).append("\n");
+                sb.append("🔴 *MAGIL DENE :-*   ").append(fmtNum(deneVal)).append(" dene\n");
             }
         }
 
@@ -658,7 +722,7 @@ public class WhatsAppService {
                     if (!processedCustIds.contains(cId)) {
                         processedCustIds.add(cId);
                         try {
-                            WhatsAppStatementDTO dto = generateStatement(cId, null, null, null, null, null, null, null, null, null, tx);
+                            WhatsAppStatementDTO dto = generateStatement(cId, null, null, null, null, null, null, null, null, null, tx, dateToUse);
                             if (dto != null) {
                                 list.add(dto);
                             }

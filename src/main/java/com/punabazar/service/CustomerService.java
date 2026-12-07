@@ -20,6 +20,7 @@ public class CustomerService {
     private final PaymentRepository paymentRepository;
     private final CommissionRepository commissionRepository;
     private final LedgerRepository ledgerRepository;
+    private final WeeklySnapshotRepository weeklySnapshotRepository;
     private final TransactionService transactionService;
 
     public CustomerService(CustomerRepository customerRepository,
@@ -27,13 +28,31 @@ public class CustomerService {
                            PaymentRepository paymentRepository,
                            CommissionRepository commissionRepository,
                            LedgerRepository ledgerRepository,
+                           WeeklySnapshotRepository weeklySnapshotRepository,
                            TransactionService transactionService) {
         this.customerRepository = customerRepository;
         this.transactionRepository = transactionRepository;
         this.paymentRepository = paymentRepository;
         this.commissionRepository = commissionRepository;
         this.ledgerRepository = ledgerRepository;
+        this.weeklySnapshotRepository = weeklySnapshotRepository;
         this.transactionService = transactionService;
+    }
+
+    @jakarta.annotation.PostConstruct
+    public void resetDefaultWeeklyShares() {
+        try {
+            List<Customer> list = customerRepository.findAll();
+            for (Customer c : list) {
+                if (!Boolean.TRUE.equals(c.getWeeklyShareEnabled()) || (c.getWeeklyShareRate() != null && c.getWeeklyShareRate().compareTo(new BigDecimal("40.00")) == 0)) {
+                    c.setWeeklyShareEnabled(false);
+                    c.setWeeklyShareRate(BigDecimal.ZERO);
+                    customerRepository.save(c);
+                }
+            }
+        } catch (Exception e) {
+            // Ignore during initial DB creation
+        }
     }
 
     public List<Customer> getAllCustomers() {
@@ -53,7 +72,7 @@ public class CustomerService {
                 {"साखरवाडी ", "", "", "", new BigDecimal("-1599.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"भरणेनाका ", "", "", "", new BigDecimal("3648.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"जाणवलकर ", "", "", "", new BigDecimal("345.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, false, new BigDecimal("100.00"), false},
-                {"पवार शेठ ", "", "", "", BigDecimal.ZERO, BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("40.00"), false},
+                {"पवार शेठ ", "", "", "", BigDecimal.ZERO, BigDecimal.ZERO, false, BigDecimal.ZERO, true, BigDecimal.ZERO, false},
                 {"रॉकी शेठ ", "", "", "", new BigDecimal("-1372.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"फलटण ", "", "", "", new BigDecimal("2355.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"मिरकरवाडा ", "", "", "", new BigDecimal("90.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
@@ -61,9 +80,9 @@ public class CustomerService {
                 {"कुंभारी (सोलापूर)", "", "", "", new BigDecimal("1552.50"), BigDecimal.ZERO, false, new BigDecimal("1170.00"), true, new BigDecimal("100.00"), false},
                 {"संतोष शेठ (श्रीगोंदा)", "", "", "", BigDecimal.ZERO, BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"विश्रांतवाडी ", "", "", "", BigDecimal.ZERO, new BigDecimal("300.00"), true, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
-                {"रोहन (फलटण)", "", "", "", BigDecimal.ZERO, BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("40.00"), false},
+                {"रोहन (फलटण)", "", "", "", BigDecimal.ZERO, BigDecimal.ZERO, false, BigDecimal.ZERO, true, BigDecimal.ZERO, false},
                 {"सातारा", "", "", "", new BigDecimal("22403.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
-                {"श्रीगोंदा ", "", "", "", new BigDecimal("45758.30"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("40.00"), false},
+                {"श्रीगोंदा ", "", "", "", new BigDecimal("45758.30"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, BigDecimal.ZERO, false},
                 {"SA (बारामती)", "", "", "", new BigDecimal("38306.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"शितप (तळी )", "", "", "", new BigDecimal("-1986.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"धोत्रे (बारामती)", "", "", "", new BigDecimal("2997.50"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
@@ -76,7 +95,7 @@ public class CustomerService {
                 {"गोरश्वनाथ ", "", "", "", new BigDecimal("2533.50"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"कदम (तळी )", "", "", "", new BigDecimal("2137.50"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"सिद्धू ", "", "", "", new BigDecimal("4280.00"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
-                {"गणेश (फलटण)", "", "", "", new BigDecimal("-568.40"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("40.00"), false},
+                {"गणेश (फलटण)", "", "", "", new BigDecimal("-568.40"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, BigDecimal.ZERO, false},
                 {"चव्हाण शेठ ", "", "", "", new BigDecimal("649.50"), BigDecimal.ZERO, false, BigDecimal.ZERO, true, new BigDecimal("100.00"), false},
                 {"थिटे वस्ती", "", "", "", new BigDecimal("1445.00"), new BigDecimal("300.00"), true, BigDecimal.ZERO, true, new BigDecimal("100.00"), false}
             };
@@ -217,6 +236,9 @@ public class CustomerService {
         if (request.getShare30ProfitOnlyRate() != null) {
             customer.setShare30ProfitOnlyRate(request.getShare30ProfitOnlyRate());
         }
+        if (request.getMarketGroup() != null && !request.getMarketGroup().trim().isEmpty()) {
+            customer.setMarketGroup(request.getMarketGroup().trim().toUpperCase());
+        }
         if (request.getWeeklyCommissionEnabled() != null) {
             customer.setWeeklyCommissionEnabled(request.getWeeklyCommissionEnabled());
         }
@@ -353,6 +375,9 @@ public class CustomerService {
         if (request.getReceiptStyle() != null && !request.getReceiptStyle().trim().isEmpty()) {
             customer.setReceiptStyle(request.getReceiptStyle().trim().toUpperCase());
         }
+        if (request.getMarketGroup() != null && !request.getMarketGroup().trim().isEmpty()) {
+            customer.setMarketGroup(request.getMarketGroup().trim().toUpperCase());
+        }
         return customerRepository.save(customer);
     }
 
@@ -360,6 +385,7 @@ public class CustomerService {
     public void deleteCustomer(Long id) {
         if (id == null) return;
         customerRepository.findById(id).ifPresent(customer -> {
+            weeklySnapshotRepository.deleteByCustomerId(id);
             commissionRepository.deleteByCustomerId(id);
             transactionRepository.deleteByCustomerId(id);
             paymentRepository.deleteByCustomerId(id);

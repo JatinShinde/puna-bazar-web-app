@@ -60,7 +60,7 @@ public class TransactionService {
         BigDecimal sellPc = request.getSellPc() != null ? request.getSellPc() : BigDecimal.ZERO;
         BigDecimal payPo = request.getPaymentPo() != null ? request.getPaymentPo() : BigDecimal.ZERO;
         BigDecimal payPc = request.getPaymentPc() != null ? request.getPaymentPc() : BigDecimal.ZERO;
-        BigDecimal magilBaki = request.getMagilBaki() != null ? request.getMagilBaki() : (customer.getPreviousBalance() != null ? customer.getPreviousBalance() : BigDecimal.ZERO);
+        BigDecimal magilBaki = request.getMagilBaki() != null ? request.getMagilBaki() : BigDecimal.ZERO;
         BigDecimal pagarAmount = request.getPagarAmount() != null ? request.getPagarAmount() : BigDecimal.ZERO;
 
         BigDecimal totalSell = sellPo.add(sellPc);
@@ -105,7 +105,10 @@ public class TransactionService {
         if (request.getShareRate() != null) {
             customer.setShareRate(request.getShareRate());
         }
-        customer.setPreviousBalance(netBalance);
+        customer.setPreviousBalance(BigDecimal.ZERO);
+        customer.setYene(BigDecimal.ZERO);
+        customer.setDene(BigDecimal.ZERO);
+        customer.setMagilBaki(BigDecimal.ZERO);
         customerRepository.save(customer);
 
         return ledger;
@@ -126,6 +129,7 @@ public class TransactionService {
             List<Transaction> allTxs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(request.getCustomerId());
             if (!allTxs.isEmpty()) {
                 tx = allTxs.get(0);
+                tx.setTransactionDate(date);
             } else {
                 tx = new Transaction();
                 tx.setCustomer(customer);
@@ -137,7 +141,7 @@ public class TransactionService {
         BigDecimal sellPc = request.getSellPc() != null ? request.getSellPc() : BigDecimal.ZERO;
         BigDecimal payPo = request.getPaymentPo() != null ? request.getPaymentPo() : BigDecimal.ZERO;
         BigDecimal payPc = request.getPaymentPc() != null ? request.getPaymentPc() : BigDecimal.ZERO;
-        BigDecimal magilBaki = request.getMagilBaki() != null ? request.getMagilBaki() : (customer.getPreviousBalance() != null ? customer.getPreviousBalance() : BigDecimal.ZERO);
+        BigDecimal magilBaki = request.getMagilBaki() != null ? request.getMagilBaki() : BigDecimal.ZERO;
         BigDecimal pagarAmount = request.getPagarAmount() != null ? request.getPagarAmount() : BigDecimal.ZERO;
 
         BigDecimal totalSell = sellPo.add(sellPc);
@@ -176,18 +180,12 @@ public class TransactionService {
 
         BigDecimal farakVal = request.getFarak() != null ? request.getFarak() : (tx.getFarak() != null ? tx.getFarak() : BigDecimal.ZERO);
         tx.setFarak(farakVal);
+        customer.setFarak(farakVal);
         transactionRepository.save(tx);
 
-        if (magilBaki.compareTo(BigDecimal.ZERO) > 0) {
-            customer.setYene(magilBaki);
-            customer.setDene(BigDecimal.ZERO);
-            customer.setMagilBaki(magilBaki);
-        } else if (magilBaki.compareTo(BigDecimal.ZERO) < 0) {
-            customer.setDene(magilBaki.abs());
-            customer.setYene(BigDecimal.ZERO);
-            customer.setMagilBaki(magilBaki.abs());
-        }
-        customer.setFarak(farakVal);
+        customer.setYene(BigDecimal.ZERO);
+        customer.setDene(BigDecimal.ZERO);
+        customer.setMagilBaki(BigDecimal.ZERO);
 
         BigDecimal shareRateVal = request.getShareRate() != null ? request.getShareRate() : (customer.getShareRate() != null ? customer.getShareRate() : new BigDecimal("100.00"));
         Boolean share30Val = customer.getShare30ProfitOnly();
@@ -204,7 +202,7 @@ public class TransactionService {
         if (request.getShareRate() != null) {
             customer.setShareRate(request.getShareRate());
         }
-        customer.setPreviousBalance(netBalance);
+        customer.setPreviousBalance(BigDecimal.ZERO);
         customerRepository.save(customer);
 
         return ledger;

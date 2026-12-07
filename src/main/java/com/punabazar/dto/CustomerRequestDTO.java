@@ -7,6 +7,7 @@ public class CustomerRequestDTO {
     private String mobileNumber;
     private String city;
     private String marketZone;
+    private String marketGroup;
     private BigDecimal po; // Puna Open (Previous/Opening Balance)
     private Integer pc;    // Puna Close (Quantity Count)
     private BigDecimal sell; // Sell Amount
@@ -47,6 +48,9 @@ public class CustomerRequestDTO {
 
     public String getMarketZone() { return marketZone; }
     public void setMarketZone(String marketZone) { this.marketZone = marketZone; }
+
+    public String getMarketGroup() { return marketGroup; }
+    public void setMarketGroup(String marketGroup) { this.marketGroup = marketGroup; }
 
     public BigDecimal getPo() { return po; }
     public void setPo(BigDecimal po) { this.po = po; }

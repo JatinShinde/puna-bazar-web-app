@@ -23,6 +23,9 @@ public class Customer {
 
     private String marketZone;
 
+    @Column(length = 20)
+    private String marketGroup = "SY";
+
     @Column(precision = 12, scale = 2)
     private BigDecimal previousBalance = BigDecimal.ZERO;
 
@@ -79,7 +82,7 @@ public class Customer {
     private Boolean weeklyShareEnabled = false;
 
     @Column(precision = 5, scale = 2)
-    private BigDecimal weeklyShareRate = new BigDecimal("40.00");
+    private BigDecimal weeklyShareRate = BigDecimal.ZERO;
 
     private Boolean weeklyShare30ProfitOnly = false;
 
@@ -112,6 +115,9 @@ public class Customer {
 
     public String getMarketZone() { return marketZone; }
     public void setMarketZone(String marketZone) { this.marketZone = marketZone; }
+
+    public String getMarketGroup() { return marketGroup != null && !marketGroup.trim().isEmpty() ? marketGroup : "SY"; }
+    public void setMarketGroup(String marketGroup) { this.marketGroup = marketGroup; }
 
     public BigDecimal getPreviousBalance() { return previousBalance; }
     public void setPreviousBalance(BigDecimal previousBalance) { this.previousBalance = previousBalance; }
@@ -174,7 +180,7 @@ public class Customer {
     public Boolean getWeeklyShareEnabled() { return weeklyShareEnabled != null ? weeklyShareEnabled : false; }
     public void setWeeklyShareEnabled(Boolean weeklyShareEnabled) { this.weeklyShareEnabled = weeklyShareEnabled; }
 
-    public BigDecimal getWeeklyShareRate() { return weeklyShareRate != null ? weeklyShareRate : new BigDecimal("40.00"); }
+    public BigDecimal getWeeklyShareRate() { return weeklyShareRate != null ? weeklyShareRate : BigDecimal.ZERO; }
     public void setWeeklyShareRate(BigDecimal weeklyShareRate) { this.weeklyShareRate = weeklyShareRate; }
 
     public Boolean getWeeklyShare30ProfitOnly() { return weeklyShare30ProfitOnly != null ? weeklyShare30ProfitOnly : false; }

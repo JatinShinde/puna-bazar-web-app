@@ -7,6 +7,7 @@ public class WeeklyReceiptDTO {
     private String customerName;
     private String city;
     private String marketZone;
+    private String marketGroup = "SY";
     private BigDecimal mondayNet;
     private BigDecimal tuesdayNet;
     private BigDecimal wednesdayNet;
@@ -21,6 +22,15 @@ public class WeeklyReceiptDTO {
     private Boolean pagarEnabled;
     private BigDecimal pagar;
     private BigDecimal shareRate;
+    private BigDecimal todaysProfit;
+    private String todaysProfitStatus = "YENE";
+    private Boolean weeklyCommissionEnabled;
+    private BigDecimal weeklyCommissionRate;
+    private Boolean weeklyShare30ProfitOnly;
+    private BigDecimal weeklyShare30ProfitOnlyRate;
+    private BigDecimal farak;
+    private BigDecimal yene;
+    private BigDecimal dene;
     private String formattedWeeklyMessage;
 
     public WeeklyReceiptDTO() {}
@@ -32,6 +42,16 @@ public class WeeklyReceiptDTO {
                             BigDecimal finalReceiptNet, String finalReceiptStatus,
                             Boolean pagarEnabled, BigDecimal pagar, BigDecimal shareRate,
                             String formattedWeeklyMessage) {
+        this(customerId, customerName, city, marketZone, mondayNet, tuesdayNet, wednesdayNet, thursdayNet, fridayNet, saturdayNet, sundayNet, weeklyTotalNet, weeklyTotalStatus, finalReceiptNet, finalReceiptStatus, pagarEnabled, pagar, shareRate, formattedWeeklyMessage, null);
+    }
+
+    public WeeklyReceiptDTO(Long customerId, String customerName, String city, String marketZone,
+                            BigDecimal mondayNet, BigDecimal tuesdayNet, BigDecimal wednesdayNet,
+                            BigDecimal thursdayNet, BigDecimal fridayNet, BigDecimal saturdayNet,
+                            BigDecimal sundayNet, BigDecimal weeklyTotalNet, String weeklyTotalStatus,
+                            BigDecimal finalReceiptNet, String finalReceiptStatus,
+                            Boolean pagarEnabled, BigDecimal pagar, BigDecimal shareRate,
+                            String formattedWeeklyMessage, BigDecimal todaysProfit) {
         this.customerId = customerId;
         this.customerName = customerName;
         this.city = city;
@@ -51,6 +71,7 @@ public class WeeklyReceiptDTO {
         this.pagar = pagar != null ? pagar : BigDecimal.ZERO;
         this.shareRate = shareRate != null ? shareRate : new BigDecimal("100.00");
         this.formattedWeeklyMessage = formattedWeeklyMessage;
+        this.todaysProfit = todaysProfit != null ? todaysProfit : BigDecimal.ZERO;
     }
 
     public Long getCustomerId() { return customerId; }
@@ -64,6 +85,9 @@ public class WeeklyReceiptDTO {
 
     public String getMarketZone() { return marketZone; }
     public void setMarketZone(String marketZone) { this.marketZone = marketZone; }
+
+    public String getMarketGroup() { return marketGroup != null && !marketGroup.trim().isEmpty() ? marketGroup : "SY"; }
+    public void setMarketGroup(String marketGroup) { this.marketGroup = marketGroup; }
 
     public BigDecimal getMondayNet() { return mondayNet; }
     public void setMondayNet(BigDecimal mondayNet) { this.mondayNet = mondayNet; }
@@ -109,4 +133,31 @@ public class WeeklyReceiptDTO {
 
     public String getFormattedWeeklyMessage() { return formattedWeeklyMessage; }
     public void setFormattedWeeklyMessage(String formattedWeeklyMessage) { this.formattedWeeklyMessage = formattedWeeklyMessage; }
+
+    public BigDecimal getTodaysProfit() { return todaysProfit; }
+    public void setTodaysProfit(BigDecimal todaysProfit) { this.todaysProfit = todaysProfit; }
+
+    public String getTodaysProfitStatus() { return todaysProfitStatus != null ? todaysProfitStatus : "YENE"; }
+    public void setTodaysProfitStatus(String todaysProfitStatus) { this.todaysProfitStatus = todaysProfitStatus; }
+
+    public Boolean getWeeklyCommissionEnabled() { return weeklyCommissionEnabled; }
+    public void setWeeklyCommissionEnabled(Boolean weeklyCommissionEnabled) { this.weeklyCommissionEnabled = weeklyCommissionEnabled; }
+
+    public BigDecimal getWeeklyCommissionRate() { return weeklyCommissionRate; }
+    public void setWeeklyCommissionRate(BigDecimal weeklyCommissionRate) { this.weeklyCommissionRate = weeklyCommissionRate; }
+
+    public Boolean getWeeklyShare30ProfitOnly() { return weeklyShare30ProfitOnly; }
+    public void setWeeklyShare30ProfitOnly(Boolean weeklyShare30ProfitOnly) { this.weeklyShare30ProfitOnly = weeklyShare30ProfitOnly; }
+
+    public BigDecimal getWeeklyShare30ProfitOnlyRate() { return weeklyShare30ProfitOnlyRate; }
+    public void setWeeklyShare30ProfitOnlyRate(BigDecimal weeklyShare30ProfitOnlyRate) { this.weeklyShare30ProfitOnlyRate = weeklyShare30ProfitOnlyRate; }
+
+    public BigDecimal getFarak() { return farak; }
+    public void setFarak(BigDecimal farak) { this.farak = farak; }
+
+    public BigDecimal getYene() { return yene; }
+    public void setYene(BigDecimal yene) { this.yene = yene; }
+
+    public BigDecimal getDene() { return dene; }
+    public void setDene(BigDecimal dene) { this.dene = dene; }
 }
