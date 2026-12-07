@@ -751,12 +751,12 @@ tr:hover td {
 
 #weeklyChartContainer tfoot#weeklyTableFoot tr td,
 #weeklyChartContainer tfoot#weeklyTableFoot tr:hover td {
-    background: #0f172a !important;
-    border-top: 2px solid #334155 !important;
+    background: #fef3c7 !important;
+    border-top: 2px solid #f59e0b !important;
 }
 
 /* ==========================================================================
-   DAILY CHART THEME (Crisp White & Bold Body + Dark Navy Footer)
+   DAILY CHART THEME (Crisp White & Bold Body + Warm Amber Footer)
    Scoped strictly to #dailyChartContainer
    ========================================================================== */
 #dailyChartContainer table {
@@ -797,7 +797,7 @@ tr:hover td {
 
 #dailyChartContainer tfoot#customerTableFoot tr td,
 #dailyChartContainer tfoot#customerTableFoot tr:hover td {
-    background: #0f172a !important;
-    border-top: 2px solid #334155 !important;
+    background: #fef3c7 !important;
+    border-top: 2px solid #f59e0b !important;
 }
 

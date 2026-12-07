@@ -566,16 +566,16 @@ function updateDailyFooterSummary(totalTodayNet) {
     const netVal = parseFloat(totalTodayNet) || 0;
     const isProf = netVal >= 0;
     const plAbs = Math.abs(netVal);
-    const badgeBg = isProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
-    const badgeColor = isProf ? '#34d399' : '#f87171';
-    const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
+    const badgeBg = isProf ? '#ffffff' : '#fef2f2';
+    const badgeColor = isProf ? '#047857' : '#b91c1c';
+    const badgeBorder = isProf ? '2px solid #047857' : '2px solid #b91c1c';
 
     tfoot.innerHTML = `
-        <tr style="background: #0f172a; border-top: 2px solid #334155;">
-            <td colspan="1" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
+        <tr style="background: #fef3c7; border-top: 2px solid #f59e0b;">
+            <td colspan="1" style="font-weight: 800; color: #92400e; font-size: 15px; padding: 0.85rem 1rem;">
                 📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
             </td>
-            <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
+            <td colspan="2" style="text-align: right; padding: 0.85rem 1rem;">
                 <span style="display: inline-block; padding: 0.4rem 0.85rem; border-radius: 0.6rem; font-weight: 800; font-size: 0.9rem; background: ${badgeBg}; color: ${badgeColor}; border: ${badgeBorder};">
                     ${isProf ? '📈 TODAY\'S PROFIT' : '📉 TODAY\'S LOSS'}: ₹${plAbs.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                 </span>
@@ -937,28 +937,28 @@ function renderWeeklyTable(list) {
         let sumSun = getDayVal('SUNDAY');
 
         const formatFooterCell = (val) => {
-            if (val == null || val === 0) return '<span style="color: #94a3b8; font-weight: 700;">-</span>';
+            if (val == null || val === 0) return '<span style="color: #475569; font-weight: 700;">-</span>';
             const isPos = val >= 0;
-            const color = isPos ? '#38bdf8' : '#f87171';
+            const color = isPos ? '#047857' : '#b91c1c';
             const suffix = isPos ? 'y' : 'd';
-            return `<span style="font-weight: 800; font-size: 0.9rem; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small>${suffix}</small></span>`;
+            return `<span style="font-weight: 800; font-size: 0.9375rem; color: ${color};">₹${Math.abs(val).toLocaleString('en-IN')} <small style="font-weight: 800;">${suffix}</small></span>`;
         };
 
         const isWeeklyNetProf = sumTotalWeeklyNet >= 0;
-        const weeklyColor = isWeeklyNetProf ? '#34d399' : '#f87171';
-        const weeklyBadgeBg = isWeeklyNetProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
-        const weeklyBadgeBorder = isWeeklyNetProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
+        const weeklyColor = isWeeklyNetProf ? '#047857' : '#b91c1c';
+        const weeklyBadgeBg = isWeeklyNetProf ? '#ffffff' : '#fef2f2';
+        const weeklyBadgeBorder = isWeeklyNetProf ? '2px solid #047857' : '2px solid #b91c1c';
         const weeklyNetStatusStr = isWeeklyNetProf ? 'yeṇe' : 'dene';
 
         const isTodaysProf = sumTodaysProfit >= 0;
-        const todaysColor = isTodaysProf ? '#38bdf8' : '#f87171';
-        const todaysBadgeBg = isTodaysProf ? 'rgba(56, 189, 248, 0.15)' : 'rgba(248, 113, 113, 0.15)';
-        const todaysBadgeBorder = isTodaysProf ? '1px solid rgba(56, 189, 248, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
+        const todaysColor = isTodaysProf ? '#0369a1' : '#b91c1c';
+        const todaysBadgeBg = isTodaysProf ? '#ffffff' : '#fef2f2';
+        const todaysBadgeBorder = isTodaysProf ? '2px solid #0284c7' : '2px solid #b91c1c';
         const todaysStatusStr = isTodaysProf ? 'yeṇe' : 'dene';
 
         tfoot.innerHTML = `
-            <tr style="background: #0f172a; border-top: 2px solid #334155; font-weight: 800;">
-                <td style="color: #f59e0b; font-size: 0.88rem; padding: 0.8rem 0.75rem;">
+            <tr style="background: #fef3c7; border-top: 2px solid #f59e0b; font-weight: 800;">
+                <td style="color: #92400e; font-size: 15px; font-weight: 800; padding: 0.85rem 0.75rem;">
                     📊 WEEKLY MARKET TOTALS
                 </td>
                 <td style="text-align: center; padding: 0.75rem 0.25rem;">${formatFooterCell(sumMon)}</td>
@@ -969,13 +969,13 @@ function renderWeeklyTable(list) {
                 <td style="text-align: center; padding: 0.75rem 0.25rem;">${formatFooterCell(sumSat)}</td>
                 <td style="text-align: center; padding: 0.75rem 0.25rem;">${formatFooterCell(sumSun)}</td>
                 <td style="text-align: right; padding: 0.75rem 0.5rem;">
-                    <span style="display: inline-block; padding: 0.35rem 0.65rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${todaysBadgeBg}; color: ${todaysColor}; border: ${todaysBadgeBorder};">
-                        TODAY'S PROFIT: ₹${Math.abs(sumTodaysProfit).toLocaleString('en-IN')} <small style="font-size: 0.7rem; font-weight: 600;">${todaysStatusStr}</small>
+                    <span style="display: inline-block; padding: 0.35rem 0.7rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${todaysBadgeBg}; color: ${todaysColor}; border: ${todaysBadgeBorder};">
+                        TODAY'S PROFIT: ₹${Math.abs(sumTodaysProfit).toLocaleString('en-IN')} <small style="font-size: 0.72rem; font-weight: 800;">${todaysStatusStr}</small>
                     </span>
                 </td>
                 <td style="text-align: right; padding: 0.75rem 0.5rem;">
-                    <span style="display: inline-block; padding: 0.35rem 0.65rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${weeklyBadgeBg}; color: ${weeklyColor}; border: ${weeklyBadgeBorder};">
-                        WEEKLY NET: ₹${Math.abs(sumTotalWeeklyNet).toLocaleString('en-IN')} <small style="font-size: 0.7rem; font-weight: 600;">${weeklyNetStatusStr}</small>
+                    <span style="display: inline-block; padding: 0.35rem 0.7rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${weeklyBadgeBg}; color: ${weeklyColor}; border: ${weeklyBadgeBorder};">
+                        WEEKLY NET: ₹${Math.abs(sumTotalWeeklyNet).toLocaleString('en-IN')} <small style="font-size: 0.72rem; font-weight: 800;">${weeklyNetStatusStr}</small>
                     </span>
                 </td>
                 <td></td>

@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="/css/styles.css?v=1.0.8">
+    <link rel="stylesheet" href="/css/styles.css?v=1.0.9">
     <script>
         function openModal(id) {
             const el = document.getElementById(id);
@@ -1048,15 +1048,15 @@
                 if (tfoot) {
                     const isProf = totalTodayNet >= 0;
                     const plAbs = Math.abs(totalTodayNet);
-                    const badgeBg = isProf ? 'rgba(52, 211, 153, 0.15)' : 'rgba(248, 113, 113, 0.15)';
-                    const badgeColor = isProf ? '#34d399' : '#f87171';
-                    const badgeBorder = isProf ? '1px solid rgba(52, 211, 153, 0.35)' : '1px solid rgba(248, 113, 113, 0.35)';
+                    const badgeBg = isProf ? '#ffffff' : '#fef2f2';
+                    const badgeColor = isProf ? '#047857' : '#b91c1c';
+                    const badgeBorder = isProf ? '2px solid #047857' : '2px solid #b91c1c';
                     tfoot.innerHTML = `
-                        <tr style="background: #0f172a; border-top: 2px solid #334155;">
-                            <td colspan="1" style="font-weight: 800; color: #f59e0b; font-size: 0.9rem; padding: 0.8rem 1rem;">
+                        <tr style="background: #fef3c7; border-top: 2px solid #f59e0b;">
+                            <td colspan="1" style="font-weight: 800; color: #92400e; font-size: 15px; padding: 0.85rem 1rem;">
                                 📊 TODAY'S TOTAL NET PROFIT / LOSS SUMMARY
                             </td>
-                            <td colspan="2" style="text-align: right; padding: 0.8rem 1rem;">
+                            <td colspan="2" style="text-align: right; padding: 0.85rem 1rem;">
                                 <span style="display: inline-block; padding: 0.4rem 0.85rem; border-radius: 0.6rem; font-weight: 800; font-size: 0.9rem; background: ${badgeBg}; color: ${badgeColor}; border: ${badgeBorder};">
                                     ${isProf ? '📈 TODAY\'S PROFIT' : '📉 TODAY\'S LOSS'}: ₹${plAbs.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                                 </span>
@@ -1077,7 +1077,7 @@
         })();
     </script>
     <!-- Main JavaScript Bundle -->
-    <script src="/js/app.js?v=2.0.9"></script>
+    <script src="/js/app.js?v=2.1.0"></script>
 </body>
 
 </html>
