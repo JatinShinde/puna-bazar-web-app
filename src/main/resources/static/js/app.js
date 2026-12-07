@@ -14,7 +14,48 @@ function isShareEnabledForCustomer(customer) {
     return customer.shareRate != null && customer.shareRate > 0 && customer.shareRate < 100.0;
 }
 
+function setTradeEntryExpanded(expanded, shouldScroll = false) {
+    const card = document.getElementById('tradeEntryCard');
+    const header = document.getElementById('tradeEntryHeader');
+    const body = document.getElementById('tradeEntryBody');
+    const chevron = document.getElementById('tradeEntryChevron');
+    if (!card || !body) return;
+
+    if (expanded) {
+        card.classList.remove('is-collapsed');
+        body.style.display = 'block';
+        if (header) header.setAttribute('aria-expanded', 'true');
+        if (chevron) chevron.textContent = '▲';
+        if (shouldScroll) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    } else {
+        card.classList.add('is-collapsed');
+        body.style.display = 'none';
+        if (header) header.setAttribute('aria-expanded', 'false');
+        if (chevron) chevron.textContent = '▼';
+    }
+}
+
+window.toggleTradeEntryCard = function() {
+    const card = document.getElementById('tradeEntryCard');
+    const body = document.getElementById('tradeEntryBody');
+    if (!card || !body) return;
+    const isCollapsed = card.classList.contains('is-collapsed') || body.style.display === 'none';
+    setTradeEntryExpanded(isCollapsed, false);
+};
+
 document.addEventListener('DOMContentLoaded', () => {
+    setTradeEntryExpanded(false, false);
+    const tradeHeaderEl = document.getElementById('tradeEntryHeader');
+    if (tradeHeaderEl) {
+        tradeHeaderEl.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                window.toggleTradeEntryCard();
+            }
+        });
+    }
     const localDate = new Date();
     const localYyyy = localDate.getFullYear();
     const localMm = String(localDate.getMonth() + 1).padStart(2, '0');
@@ -141,6 +182,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (selectCustEl) selectCustEl.addEventListener('change', (e) => {
         const custId = e.target.value;
         if (custId) {
+            const cardEl = document.getElementById('tradeEntryCard');
+            const bodyEl = document.getElementById('tradeEntryBody');
+            if (cardEl && bodyEl && (cardEl.classList.contains('is-collapsed') || bodyEl.style.display === 'none')) {
+                setTradeEntryExpanded(true, true);
+            }
             const customer = customersData.find(c => c.id == custId);
             if (customer) {
                 let style = (customer.receiptStyle || 'TYPE_3').trim().toUpperCase();
@@ -4352,7 +4398,16 @@ window.triggerWhatsApp = triggerWhatsApp;
 window.editCustomer = editCustomer;
 window.deleteCustomer = deleteCustomer;
 window.onQuickFieldEdited = onQuickFieldEdited;
-window.selectCustomerRow = typeof selectCustomerRow === 'function' ? selectCustomerRow : function(id) { const s = document.getElementById('selectCustomer'); if (s) { s.value = id; s.dispatchEvent(new Event('change')); } };
+window.selectCustomerRow = typeof selectCustomerRow === 'function' ? selectCustomerRow : function(id) {
+    setTradeEntryExpanded(true, true);
+    const s = document.getElementById('selectCustomer');
+    if (s) {
+        s.value = id;
+        s.dispatchEvent(new Event('change'));
+    }
+};
+window.toggleTradeEntryCard = window.toggleTradeEntryCard;
+window.setTradeEntryExpanded = setTradeEntryExpanded;
 window.openAddCustomerModal = typeof openAddCustomerModal === 'function' ? openAddCustomerModal : function() { openModal('customerModal'); };
 window.openModal = openModal;
 window.closeModal = closeModal;

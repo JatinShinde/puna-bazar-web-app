@@ -801,3 +801,27 @@ tr:hover td {
     border-top: 2px solid #f59e0b !important;
 }
 
+/* ==========================================================================
+   COLLAPSIBLE DAILY TRADE ENTRY CARD (#tradeEntryCard)
+   ========================================================================== */
+#tradeEntryCard {
+    align-self: start;
+    transition: padding 0.2s ease;
+}
+
+#tradeEntryCard.is-collapsed {
+    padding: 1.15rem 1.5rem;
+}
+
+#tradeEntryCard.is-collapsed #tradeEntryHeader {
+    margin-bottom: 0;
+}
+
+#tradeEntryCard.is-collapsed #tradeEntryBody {
+    display: none;
+}
+
+#tradeEntryHeader:hover {
+    opacity: 0.92;
+}
+

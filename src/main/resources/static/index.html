@@ -12,7 +12,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="/css/styles.css?v=1.0.9">
+    <link rel="stylesheet" href="/css/styles.css?v=1.1.0">
     <script>
         function openModal(id) {
             const el = document.getElementById(id);
@@ -164,12 +164,18 @@
         <!-- Main Workspace Grid -->
         <div class="main-grid">
             <!-- Left Column: Trade Transaction & Auto-Calculation Form -->
-            <section class="card">
-                <div class="card-title">
+            <section class="card is-collapsed" id="tradeEntryCard">
+                <div class="card-title" id="tradeEntryHeader"
+                    role="button" tabindex="0" aria-expanded="false" aria-controls="tradeEntryBody"
+                    onclick="if(typeof toggleTradeEntryCard==='function') toggleTradeEntryCard();"
+                    style="cursor: pointer; user-select: none;">
                     <span>⚡ Daily Trade Entry & Math Engine</span>
-                    <span style="font-size: 0.8125rem; font-weight: 500; color: var(--primary);">Real-time Auto
-                        Calc</span>
+                    <span style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.8125rem; font-weight: 600; color: var(--primary);">
+                        <span>Real-time Auto Calc</span>
+                        <span id="tradeEntryChevron" style="font-size: 0.85rem; line-height: 1; transition: transform 0.2s ease;">▼</span>
+                    </span>
                 </div>
+                <div id="tradeEntryBody" style="display: none;">
                 <form id="tradeForm">
                     <div id="alreadyUploadedNotice"
                         style="display: none; background: rgba(239, 68, 68, 0.15); border: 1.5px solid #ef4444; color: #fca5a5; padding: 0.65rem 0.85rem; border-radius: 0.75rem; font-size: 0.8125rem; font-weight: 700; margin-bottom: 1rem;">
@@ -334,6 +340,7 @@
                         </button>
                     </div>
                 </form>
+                </div>
             </section>
             <!-- Right Column: Customer Management & Ledger List -->
             <section class="card">
@@ -1068,7 +1075,7 @@
         })();
     </script>
     <!-- Main JavaScript Bundle -->
-    <script src="/js/app.js?v=2.1.1"></script>
+    <script src="/js/app.js?v=2.1.2"></script>
 </body>
 
 </html>
