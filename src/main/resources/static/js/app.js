@@ -321,18 +321,21 @@ function updateInputFieldsVisibility(receiptStyle) {
         }
     });
 
-    document.querySelectorAll('.market-chips .chip').forEach(chip => {
-        chip.addEventListener('click', (e) => {
-            document.querySelectorAll('.market-chips .chip').forEach(c => c.classList.remove('active'));
-            e.target.classList.add('active');
-            const market = e.target.getAttribute('data-market');
-            if (currentSegment === 'weekly') {
-                renderWeeklyTable(weeklyReceiptsData);
-            } else {
-                loadCustomers(document.getElementById('searchInput').value, market);
-            }
+    const marketChips = document.querySelectorAll('.market-chips .chip');
+    if (marketChips && marketChips.length > 0) {
+        marketChips.forEach(chip => {
+            chip.addEventListener('click', (e) => {
+                marketChips.forEach(c => c.classList.remove('active'));
+                e.target.classList.add('active');
+                const market = e.target.getAttribute('data-market') || 'ALL';
+                if (currentSegment === 'weekly') {
+                    renderWeeklyTable(weeklyReceiptsData);
+                } else {
+                    loadCustomers(document.getElementById('searchInput')?.value || '', market);
+                }
+            });
         });
-    });
+    }
 
     // New Customer Modal Open
     const btnNewCustModalEl = document.getElementById('btnNewCustomerModal');
@@ -541,7 +544,7 @@ async function loadCustomers(searchQuery = '', marketFilter = 'ALL', targetDate 
 
 function getSelectedMarket() {
     const activeChip = document.querySelector('.market-chips .chip.active');
-    return activeChip ? activeChip.getAttribute('data-market') : 'ALL';
+    return (activeChip && activeChip.getAttribute('data-market')) ? activeChip.getAttribute('data-market') : 'ALL';
 }
 
 function populateCustomerDropdown(list) {
