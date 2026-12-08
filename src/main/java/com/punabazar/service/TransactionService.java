@@ -3,10 +3,8 @@ package com.punabazar.service;
 import com.punabazar.dto.TransactionRequestDTO;
 import com.punabazar.model.*;
 import com.punabazar.repository.*;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -48,12 +46,10 @@ public class TransactionService {
 
         LocalDate date = request.getTransactionDate() != null ? request.getTransactionDate() : LocalDate.now();
 
-        // 1. Enforce: One market entry per customer per date only via Daily Trade Entry
-        if (transactionRepository.existsByCustomerIdAndTransactionDate(request.getCustomerId(), date)) {
-            throw new ResponseStatusException(
-                HttpStatus.BAD_REQUEST,
-                "⚠️ Market entry for " + customer.getName() + " on " + date + " is already uploaded! Changes are not accepted from Daily Trade Entry & Math Engine. Please use 'Edit Full Receipt' to make changes."
-            );
+        // 1. Enforce strict 1-entry-per-customer-per-day upsert: update existing entry if already present for (customerId, date)
+        List<Transaction> existingTxs = transactionRepository.findByCustomerIdAndTransactionDate(request.getCustomerId(), date);
+        if (existingTxs != null && !existingTxs.isEmpty()) {
+            return updateTransaction(request);
         }
 
         BigDecimal sellPo = request.getSellPo() != null ? request.getSellPo() : BigDecimal.ZERO;
@@ -123,18 +119,12 @@ public class TransactionService {
 
         List<Transaction> existingTxs = transactionRepository.findByCustomerIdAndTransactionDate(request.getCustomerId(), date);
         Transaction tx;
-        if (!existingTxs.isEmpty()) {
+        if (existingTxs != null && !existingTxs.isEmpty()) {
             tx = existingTxs.get(0);
         } else {
-            List<Transaction> allTxs = transactionRepository.findByCustomerIdOrderByTransactionDateDesc(request.getCustomerId());
-            if (!allTxs.isEmpty()) {
-                tx = allTxs.get(0);
-                tx.setTransactionDate(date);
-            } else {
-                tx = new Transaction();
-                tx.setCustomer(customer);
-                tx.setTransactionDate(date);
-            }
+            tx = new Transaction();
+            tx.setCustomer(customer);
+            tx.setTransactionDate(date);
         }
 
         BigDecimal sellPo = request.getSellPo() != null ? request.getSellPo() : BigDecimal.ZERO;
@@ -161,22 +151,19 @@ public class TransactionService {
         BigDecimal commissionAmount = isCommEnabled ? calculationEngineService.calculateCommission(totalSell, commPercent) : BigDecimal.ZERO;
 
         List<Ledger> customerLedgers = ledgerRepository.findByCustomerIdOrderByEntryDateDesc(customer.getId());
-        Ledger ledger;
-        if (!customerLedgers.isEmpty()) {
-            ledger = customerLedgers.get(0);
-            ledger.setTotalSell(totalSell);
-            ledger.setTotalCommission(commissionAmount);
-            ledger.setTotalPayment(totalPayment);
-            ledger.setPreviousBalance(magilBaki);
-        } else {
-            ledger = new Ledger();
-            ledger.setCustomer(customer);
-            ledger.setEntryDate(date);
-            ledger.setTotalSell(totalSell);
-            ledger.setTotalCommission(commissionAmount);
-            ledger.setTotalPayment(totalPayment);
-            ledger.setPreviousBalance(magilBaki);
-        }
+        Ledger ledger = customerLedgers.stream()
+                .filter(l -> date.equals(l.getEntryDate()))
+                .findFirst()
+                .orElseGet(() -> {
+                    Ledger l = new Ledger();
+                    l.setCustomer(customer);
+                    l.setEntryDate(date);
+                    return l;
+                });
+        ledger.setTotalSell(totalSell);
+        ledger.setTotalCommission(commissionAmount);
+        ledger.setTotalPayment(totalPayment);
+        ledger.setPreviousBalance(magilBaki);
 
         BigDecimal farakVal = request.getFarak() != null ? request.getFarak() : (tx.getFarak() != null ? tx.getFarak() : BigDecimal.ZERO);
         tx.setFarak(farakVal);
