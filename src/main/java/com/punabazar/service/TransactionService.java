@@ -60,7 +60,7 @@ public class TransactionService {
         BigDecimal sellPc = request.getSellPc() != null ? request.getSellPc() : BigDecimal.ZERO;
         BigDecimal payPo = request.getPaymentPo() != null ? request.getPaymentPo() : BigDecimal.ZERO;
         BigDecimal payPc = request.getPaymentPc() != null ? request.getPaymentPc() : BigDecimal.ZERO;
-        BigDecimal magilBaki = request.getMagilBaki() != null ? request.getMagilBaki() : BigDecimal.ZERO;
+        BigDecimal magilBaki = resolveMagilBaki(request);
         BigDecimal pagarAmount = request.getPagarAmount() != null ? request.getPagarAmount() : BigDecimal.ZERO;
 
         BigDecimal totalSell = sellPo.add(sellPc);
@@ -141,7 +141,7 @@ public class TransactionService {
         BigDecimal sellPc = request.getSellPc() != null ? request.getSellPc() : BigDecimal.ZERO;
         BigDecimal payPo = request.getPaymentPo() != null ? request.getPaymentPo() : BigDecimal.ZERO;
         BigDecimal payPc = request.getPaymentPc() != null ? request.getPaymentPc() : BigDecimal.ZERO;
-        BigDecimal magilBaki = request.getMagilBaki() != null ? request.getMagilBaki() : BigDecimal.ZERO;
+        BigDecimal magilBaki = resolveMagilBaki(request);
         BigDecimal pagarAmount = request.getPagarAmount() != null ? request.getPagarAmount() : BigDecimal.ZERO;
 
         BigDecimal totalSell = sellPo.add(sellPc);
@@ -210,5 +210,14 @@ public class TransactionService {
 
     public List<Transaction> getTransactionsByCustomer(Long customerId) {
         return transactionRepository.findByCustomerIdOrderByTransactionDateDesc(customerId);
+    }
+
+    private BigDecimal resolveMagilBaki(TransactionRequestDTO request) {
+        if (request.getMagilYene() != null || request.getMagilDene() != null) {
+            BigDecimal mYene = request.getMagilYene() != null ? request.getMagilYene() : BigDecimal.ZERO;
+            BigDecimal mDene = request.getMagilDene() != null ? request.getMagilDene() : BigDecimal.ZERO;
+            return mYene.subtract(mDene);
+        }
+        return request.getMagilBaki() != null ? request.getMagilBaki() : BigDecimal.ZERO;
     }
 }

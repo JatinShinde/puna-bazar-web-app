@@ -11,6 +11,8 @@ public class TransactionRequestDTO {
     private BigDecimal paymentPo;
     private BigDecimal paymentPc;
     private BigDecimal magilBaki;
+    private BigDecimal magilYene;
+    private BigDecimal magilDene;
     private BigDecimal pagarAmount;
     private String pagarNote;
     private BigDecimal rate;
@@ -44,6 +46,12 @@ public class TransactionRequestDTO {
 
     public BigDecimal getMagilBaki() { return magilBaki; }
     public void setMagilBaki(BigDecimal magilBaki) { this.magilBaki = magilBaki; }
+
+    public BigDecimal getMagilYene() { return magilYene; }
+    public void setMagilYene(BigDecimal magilYene) { this.magilYene = magilYene; }
+
+    public BigDecimal getMagilDene() { return magilDene; }
+    public void setMagilDene(BigDecimal magilDene) { this.magilDene = magilDene; }
 
     public BigDecimal getPagarAmount() { return pagarAmount; }
     public void setPagarAmount(BigDecimal pagarAmount) { this.pagarAmount = pagarAmount; }

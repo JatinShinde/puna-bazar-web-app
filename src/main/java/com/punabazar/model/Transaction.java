@@ -96,6 +96,16 @@ public class Transaction {
     public BigDecimal getMagilBaki() { return magilBaki; }
     public void setMagilBaki(BigDecimal magilBaki) { this.magilBaki = magilBaki; }
 
+    @Transient
+    public BigDecimal getMagilYene() {
+        return (magilBaki != null && magilBaki.compareTo(BigDecimal.ZERO) > 0) ? magilBaki : BigDecimal.ZERO;
+    }
+
+    @Transient
+    public BigDecimal getMagilDene() {
+        return (magilBaki != null && magilBaki.compareTo(BigDecimal.ZERO) < 0) ? magilBaki.abs() : BigDecimal.ZERO;
+    }
+
     public BigDecimal getPagarAmount() { return pagarAmount; }
     public void setPagarAmount(BigDecimal pagarAmount) { this.pagarAmount = pagarAmount; }
 

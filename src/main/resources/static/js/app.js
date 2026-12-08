@@ -310,9 +310,10 @@ window.checkIfMarketAlreadyUploaded = async function() {
                         if (Array.isArray(txList)) {
                             const matchedTx = txList.find(t => String(t.transactionDate || '').slice(0, 10) === dateVal);
                             if (matchedTx) {
-                                const mb = parseFloat(matchedTx.magilBaki) || 0;
-                                if (yeneEl) yeneEl.value = mb > 0 ? String(mb) : '0';
-                                if (deneEl) deneEl.value = mb < 0 ? String(Math.abs(mb)) : '0';
+                                const txYene = matchedTx.magilYene != null ? (parseFloat(matchedTx.magilYene) || 0) : Math.max(0, parseFloat(matchedTx.magilBaki) || 0);
+                                const txDene = matchedTx.magilDene != null ? (parseFloat(matchedTx.magilDene) || 0) : Math.max(0, -(parseFloat(matchedTx.magilBaki) || 0));
+                                if (yeneEl) yeneEl.value = String(txYene);
+                                if (deneEl) deneEl.value = String(txDene);
                             }
                         }
                     }
@@ -1745,6 +1746,8 @@ window.processTradeAction = async function(actionType) {
         sellPc: sellPc,
         paymentPo: paymentPo,
         paymentPc: paymentPc,
+        magilYene: yeneVal,
+        magilDene: deneVal,
         magilBaki: magilBaki,
         pagarAmount: pagarAmount,
         farak: farakAmount,
@@ -1765,13 +1768,13 @@ window.processTradeAction = async function(actionType) {
         });
 
         if (res.ok) {
-            await loadCustomers('', getSelectedMarket());
+            const txDateVal = document.getElementById('txDate')?.value || '';
+            await loadCustomers('', getSelectedMarket(), txDateVal || null);
             if (currentSegment === 'weekly') {
                 await loadWeeklyReceipts();
             }
-            await loadDashboardMetrics();
+            await loadDashboardMetrics(txDateVal || null);
             
-            const txDateVal = document.getElementById('txDate')?.value || '';
             if (actionType === 'save') {
                 await triggerWhatsApp(customerId, false, false, txDateVal);
                 downloadReceiptPhoto();
@@ -2803,6 +2806,8 @@ window.saveEditedReceipt = async function() {
         sellPc: pcSell,
         paymentPo: poPay,
         paymentPc: pcPay,
+        magilYene: magilYene,
+        magilDene: magilDene,
         magilBaki: magilYene - magilDene,
         pagarAmount: pagarVal,
         farak: missPayment,

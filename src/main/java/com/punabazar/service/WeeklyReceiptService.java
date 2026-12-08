@@ -740,7 +740,7 @@ public class WeeklyReceiptService {
     }
 
     private BigDecimal computeTransactionDailyNet(Customer c, Transaction tx) {
-        return WhatsAppService.calculateReceiptTodayNet(c, tx, true, false);
+        return WhatsAppService.calculateReceiptTodayNet(c, tx, true, true);
     }
 
     private String formatDayAmount(BigDecimal val, DecimalFormat fmt) {
