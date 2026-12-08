@@ -457,10 +457,10 @@ public class WeeklyReceiptService {
 
             // Rule 2:
             // WEEKLY NET = Raw 7-day total (Sell - Payment in Detailed mode) + (Magil Yene - Magil Dene)
-            // TODAY'S PROFIT = Net AFTER weekly commission, weekly pagar, and weekly share + (Magil Yene - Magil Dene)
+            // TODAY'S PROFIT = Net AFTER weekly commission, weekly pagar, and weekly share (WITHOUT Magil Yene - Magil Dene)
             BigDecimal weeklyNetVal = netAfterPayment.add(magilNet);
             String weeklyNetStatus = weeklyNetVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
-            BigDecimal todaysProfitVal = netAfterShare.add(magilNet);
+            BigDecimal todaysProfitVal = netAfterShare;
             String todaysProfitStatus = todaysProfitVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
 
             s.setWeeklyCommissionAmount(commVal);
@@ -619,10 +619,10 @@ public class WeeklyReceiptService {
 
         // Rule 2:
         // WEEKLY NET = Raw 7-day total (Mon..Sun sum in Standard mode) + (Magil Yene - Magil Dene)
-        // TODAY'S PROFIT = Net AFTER weekly commission, weekly pagar, and weekly share + (Magil Yene - Magil Dene)
+        // TODAY'S PROFIT = Net AFTER weekly commission, weekly pagar, and weekly share (WITHOUT Magil Yene - Magil Dene)
         BigDecimal weeklyNetVal = weeklyTotal.add(magilNet);
         String weeklyNetStatus = weeklyNetVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
-        BigDecimal todaysProfitVal = afterShareSum.add(magilNet);
+        BigDecimal todaysProfitVal = afterShareSum;
         String todaysProfitStatus = todaysProfitVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
 
         s.setWeeklyCommissionAmount(commVal);
@@ -740,7 +740,7 @@ public class WeeklyReceiptService {
     }
 
     private BigDecimal computeTransactionDailyNet(Customer c, Transaction tx) {
-        return WhatsAppService.calculateReceiptTodayNet(c, tx, true, true);
+        return WhatsAppService.calculateReceiptTodayNet(c, tx, true, false);
     }
 
     private String formatDayAmount(BigDecimal val, DecimalFormat fmt) {

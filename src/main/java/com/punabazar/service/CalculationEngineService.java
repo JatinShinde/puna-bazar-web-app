@@ -146,8 +146,7 @@ public class CalculationEngineService {
 
         BigDecimal runningNet = afterPay.subtract(pagarVal).subtract(farakVal);
         BigDecimal shareAmount = calculateTransactionShare(customer, tx);
-        BigDecimal txMagil = tx.getMagilBaki() != null ? tx.getMagilBaki() : BigDecimal.ZERO;
 
-        return runningNet.subtract(shareAmount).add(txMagil).setScale(2, RoundingMode.HALF_UP);
+        return runningNet.subtract(shareAmount).setScale(2, RoundingMode.HALF_UP);
     }
 }
