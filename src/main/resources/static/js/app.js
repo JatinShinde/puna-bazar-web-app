@@ -693,7 +693,7 @@ function renderCustomerTable(list) {
             <td style="font-weight: 800; font-size: 0.95rem; color: ${balColor};">${formattedNet}</td>
             <td>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                    <button onclick="triggerWhatsApp(${c.id})" class="btn-whatsapp">
+                    <button onclick="triggerWhatsApp(${c.id}, false, true)" class="btn-whatsapp">
                         <span>📲 WhatsApp</span>
                     </button>
                     <button onclick="editCustomer(${c.id})" class="chip" style="margin:0; background: #1e293b; color: #60a5fa; border: 1px solid #3b82f6; font-weight: 700;">
@@ -1965,7 +1965,8 @@ async function triggerWhatsApp(customerId, autoShare = false, ignoreLiveForm = f
         const deneInputVal = document.getElementById('tradeDene') ? document.getElementById('tradeDene').value : '';
         const hasMagilInput = (parseFloat(yeneInputVal) > 0) || (parseFloat(deneInputVal) > 0);
 
-        const isLiveActiveForm = !ignoreLiveForm && selectedCustId && selectedCustId == customerId && (sellPoNum > 0 || sellPcNum > 0 || payPoNum > 0 || payPcNum > 0 || hasMagilInput);
+        const isFormLocked = document.getElementById('alreadyUploadedNotice')?.style.display === 'block';
+        const isLiveActiveForm = !ignoreLiveForm && !isFormLocked && selectedCustId && selectedCustId == customerId && (sellPoNum > 0 || sellPcNum > 0 || payPoNum > 0 || payPcNum > 0 || hasMagilInput);
 
         if (isLiveActiveForm) {
             activeStyle = tradeStyleEl ? tradeStyleEl.value : (customer ? customer.receiptStyle : 'TYPE_1');
@@ -2834,11 +2835,11 @@ window.saveEditedReceipt = async function() {
         });
 
         if (res.ok) {
-            await loadCustomers('', getSelectedMarket());
+            await loadCustomers('', getSelectedMarket(), txDate);
             if (currentSegment === 'weekly') {
-                await loadWeeklyReceipts();
+                await loadWeeklyReceipts(txDate);
             }
-            await loadDashboardMetrics();
+            await loadDashboardMetrics(txDate);
 
             const selectedCustId = document.getElementById('selectCustomer') ? document.getElementById('selectCustomer').value : '';
             if (selectedCustId && selectedCustId == numericCustId) {

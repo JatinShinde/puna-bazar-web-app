@@ -1029,7 +1029,7 @@
                         <td style="font-weight: 800; font-size: 0.95rem; color: ${balColor};">${formattedNet}</td>
                         <td>
                             <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                                <button onclick="if(typeof triggerWhatsApp==='function') triggerWhatsApp(${c.id});" class="btn-whatsapp">
+                                <button onclick="if(typeof triggerWhatsApp==='function') triggerWhatsApp(${c.id}, false, true);" class="btn-whatsapp">
                                     <span>📲 WhatsApp</span>
                                 </button>
                                 <button onclick="if(typeof editCustomer==='function') editCustomer(${c.id});" class="chip" style="margin:0; background: #1e293b; color: #60a5fa; border: 1px solid #3b82f6; font-weight: 700;">
@@ -1077,7 +1077,7 @@
         })();
     </script>
     <!-- Main JavaScript Bundle -->
-    <script src="/js/app.js?v=2.1.4"></script>
+    <script src="/js/app.js?v=2.1.5"></script>
 </body>
 
 </html>

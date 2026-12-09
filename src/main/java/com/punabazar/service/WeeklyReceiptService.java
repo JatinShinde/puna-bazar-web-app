@@ -118,8 +118,8 @@ public class WeeklyReceiptService {
                 applyAggregatedDays(snap, agg);
                 applyWeeklySettingsFromCustomer(snap, c);
                 snap.setMissPaymentAmount(c.getFarak() != null ? c.getFarak() : BigDecimal.ZERO);
-                snap.setMagilYene(BigDecimal.ZERO);
-                snap.setMagilDene(BigDecimal.ZERO);
+                snap.setMagilYene(agg.txMagilYeneSum);
+                snap.setMagilDene(agg.txMagilDeneSum);
                 snap.setIsManuallyEdited(false);
                 snap.setUpdatedAt(LocalDateTime.now());
 
@@ -156,8 +156,8 @@ public class WeeklyReceiptService {
                     applyAggregatedDays(s, agg);
                     applyWeeklySettingsFromCustomer(s, customer);
                     s.setMissPaymentAmount(isPastWeek ? agg.txFarakSum : (customer.getFarak() != null ? customer.getFarak() : BigDecimal.ZERO));
-                    s.setMagilYene(BigDecimal.ZERO);
-                    s.setMagilDene(BigDecimal.ZERO);
+                    s.setMagilYene(isPastWeek ? BigDecimal.ZERO : agg.txMagilYeneSum);
+                    s.setMagilDene(isPastWeek ? BigDecimal.ZERO : agg.txMagilDeneSum);
                     return s;
                 });
 
@@ -294,6 +294,8 @@ public class WeeklyReceiptService {
                     if (tx.getFarak() != null) {
                         agg.txFarakSum = agg.txFarakSum.add(tx.getFarak());
                     }
+                    agg.txMagilYeneSum = agg.txMagilYeneSum.add(tx.getMagilYene());
+                    agg.txMagilDeneSum = agg.txMagilDeneSum.add(tx.getMagilDene());
                 }
             }
         }
@@ -756,6 +758,8 @@ public class WeeklyReceiptService {
         final Map<DayOfWeek, BigDecimal> daySellMap = new EnumMap<>(DayOfWeek.class);
         final Map<DayOfWeek, BigDecimal> dayPayMap = new EnumMap<>(DayOfWeek.class);
         BigDecimal txFarakSum = BigDecimal.ZERO;
+        BigDecimal txMagilYeneSum = BigDecimal.ZERO;
+        BigDecimal txMagilDeneSum = BigDecimal.ZERO;
 
         WeekTxAggregation() {
             for (DayOfWeek day : DayOfWeek.values()) {
