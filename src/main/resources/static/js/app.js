@@ -1682,6 +1682,8 @@ window.processTradeAction = async function(actionType) {
     }
 
     // Enforce single market upload check
+    const preCheckYene = parseFloat(document.getElementById('tradeYene')?.value) || 0;
+    const preCheckDene = parseFloat(document.getElementById('tradeDene')?.value) || 0;
     const isAlreadyUploaded = await checkIfMarketAlreadyUploaded();
     if (isAlreadyUploaded) {
         alert('⚠️ Market entry for this customer on this date has ALREADY been uploaded!\n\nChanges cannot be submitted from Daily Trade Entry & Math Engine. Please use the "✏️ Edit Full Receipt" button to make any changes.');
@@ -1727,8 +1729,8 @@ window.processTradeAction = async function(actionType) {
         }
     });
 
-    const yeneVal = parseFloat(document.getElementById('tradeYene').value) || 0;
-    const deneVal = parseFloat(document.getElementById('tradeDene').value) || 0;
+    const yeneVal = preCheckYene;
+    const deneVal = preCheckDene;
     const magilBaki = yeneVal - deneVal;
     const customerObj = customersData ? customersData.find(c => c.id == customerId) : null;
     const isPagarEnabled = isPagarEnabledForCustomer(customerObj);

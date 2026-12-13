@@ -294,8 +294,8 @@ public class WeeklyReceiptService {
                     if (tx.getFarak() != null) {
                         agg.txFarakSum = agg.txFarakSum.add(tx.getFarak());
                     }
-                    agg.txMagilYeneSum = agg.txMagilYeneSum.add(tx.getMagilYene());
-                    agg.txMagilDeneSum = agg.txMagilDeneSum.add(tx.getMagilDene());
+                    // Default weekly Magil Yene/Dene kept at 0 (matching past weeks) unless manually edited
+
                 }
             }
         }
