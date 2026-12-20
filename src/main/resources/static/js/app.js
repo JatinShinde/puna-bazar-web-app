@@ -1,4 +1,4 @@
-function isCommEnabledForCustomer(customer) {
+﻿function isCommEnabledForCustomer(customer) {
     if (!customer) return false;
     return customer.commissionEnabled === true || customer.commissionEnabled === 'true' || customer.commissionEnabled === 1;
 }
@@ -1050,12 +1050,12 @@ function renderWeeklyTable(list) {
                 <td style="text-align: center; padding: 0.75rem 0.25rem;">${formatFooterCell(sumSun)}</td>
                 <td style="text-align: right; padding: 0.75rem 0.5rem;">
                     <span style="display: inline-block; padding: 0.35rem 0.7rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${todaysBadgeBg}; color: ${todaysColor}; border: ${todaysBadgeBorder};">
-                        TODAY'S PROFIT: ₹${Math.abs(sumTodaysProfit).toLocaleString('en-IN')} <small style="font-size: 0.72rem; font-weight: 800;">${todaysStatusStr}</small>
+                        WEEKLY NET: ₹${Math.abs(sumTotalWeeklyNet).toLocaleString('en-IN')} <small style="font-size: 0.72rem; font-weight: 800;">${todaysStatusStr}</small>
                     </span>
                 </td>
                 <td style="text-align: right; padding: 0.75rem 0.5rem;">
                     <span style="display: inline-block; padding: 0.35rem 0.7rem; border-radius: 0.5rem; font-weight: 800; font-size: 0.85rem; background: ${weeklyBadgeBg}; color: ${weeklyColor}; border: ${weeklyBadgeBorder};">
-                        WEEKLY NET: ₹${Math.abs(sumTotalWeeklyNet).toLocaleString('en-IN')} <small style="font-size: 0.72rem; font-weight: 800;">${weeklyNetStatusStr}</small>
+                        WEEKLY PROFIT: ₹${Math.abs(sumTodaysProfit).toLocaleString('en-IN')} <small style="font-size: 0.72rem; font-weight: 800;">${weeklyNetStatusStr}</small>
                     </span>
                 </td>
                 <td></td>
@@ -1322,8 +1322,8 @@ function renderGroupWeeklyReceiptCanvas(groupCode, activeItems, totals, dateRang
     drawColHeader(cols.fri, 'FRI');
     drawColHeader(cols.sat, 'SAT');
     drawColHeader(cols.sun, 'SUN');
-    drawColHeader(cols.profit, "TODAY'S PROFIT");
-    drawColHeader(cols.weekly, 'WEEKLY NET');
+    drawColHeader(cols.profit, "WEEKLY NET");
+    drawColHeader(cols.weekly, 'WEEKLY PROFIT');
 
     ctx.beginPath();
     ctx.strokeStyle = '#cbd5e1';

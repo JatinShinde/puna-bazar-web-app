@@ -118,8 +118,8 @@ public class WeeklyReceiptService {
                 applyAggregatedDays(snap, agg);
                 applyWeeklySettingsFromCustomer(snap, c);
                 snap.setMissPaymentAmount(c.getFarak() != null ? c.getFarak() : BigDecimal.ZERO);
-                snap.setMagilYene(agg.txMagilYeneSum);
-                snap.setMagilDene(agg.txMagilDeneSum);
+                snap.setMagilYene(BigDecimal.ZERO);
+                snap.setMagilDene(BigDecimal.ZERO);
                 snap.setIsManuallyEdited(false);
                 snap.setUpdatedAt(LocalDateTime.now());
 
@@ -156,8 +156,8 @@ public class WeeklyReceiptService {
                     applyAggregatedDays(s, agg);
                     applyWeeklySettingsFromCustomer(s, customer);
                     s.setMissPaymentAmount(isPastWeek ? agg.txFarakSum : (customer.getFarak() != null ? customer.getFarak() : BigDecimal.ZERO));
-                    s.setMagilYene(isPastWeek ? BigDecimal.ZERO : agg.txMagilYeneSum);
-                    s.setMagilDene(isPastWeek ? BigDecimal.ZERO : agg.txMagilDeneSum);
+                    s.setMagilYene(BigDecimal.ZERO);
+                    s.setMagilDene(BigDecimal.ZERO);
                     return s;
                 });
 
@@ -448,9 +448,7 @@ public class WeeklyReceiptService {
                     || (isShareEnabled && !isProfitOnlyShare && shareVal.compareTo(BigDecimal.ZERO) > 0);
             BigDecimal netAfterShare = netAfterPagar;
             if (isAnyShareApplied) {
-                netAfterShare = netAfterPagar.compareTo(BigDecimal.ZERO) >= 0
-                        ? netAfterPagar.subtract(shareVal)
-                        : netAfterPagar.add(shareVal);
+                netAfterShare = netAfterPagar.subtract(shareVal);
             }
 
             BigDecimal netAfterMp = netAfterShare.subtract(mpAmount);
@@ -460,7 +458,7 @@ public class WeeklyReceiptService {
             // Rule 2:
             // WEEKLY NET = Raw 7-day total (Sell - Payment in Detailed mode) + (Magil Yene - Magil Dene)
             // TODAY'S PROFIT = Net AFTER weekly commission, weekly pagar, and weekly share (WITHOUT Magil Yene - Magil Dene)
-            BigDecimal weeklyNetVal = netAfterPayment.add(magilNet);
+            BigDecimal weeklyNetVal = netAfterPayment;
             String weeklyNetStatus = weeklyNetVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
             BigDecimal todaysProfitVal = netAfterShare;
             String todaysProfitStatus = todaysProfitVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
@@ -511,7 +509,7 @@ public class WeeklyReceiptService {
 
                 if (isAnyShareApplied && shareVal.compareTo(BigDecimal.ZERO) > 0) {
                     sb.append("----------------------------------\n");
-                    String sign = netAfterPagar.compareTo(BigDecimal.ZERO) >= 0 ? "-" : "+";
+                    String sign = "-";
                     sb.append(String.format("*(%s%%) :-*                       %s%6s\n", displayShareRatePct.stripTrailingZeros().toPlainString(), sign, fmt.format(shareVal)));
                     sb.append("----------------------------------\n");
                     sb.append(String.format("*TOTAL :-*            %6s %s\n", fmt.format(netAfterShare.abs()), netAfterShare.compareTo(BigDecimal.ZERO) >= 0 ? "yeṇe" : "dene"));
@@ -605,9 +603,7 @@ public class WeeklyReceiptService {
                 || (isShareEnabled && !isProfitOnlyShare && shareVal.compareTo(BigDecimal.ZERO) > 0);
         BigDecimal afterShareSum = currentBal;
         if (isAnyShareApplied) {
-            afterShareSum = currentBal.compareTo(BigDecimal.ZERO) >= 0
-                    ? currentBal.subtract(shareVal)
-                    : currentBal.add(shareVal);
+            afterShareSum = currentBal.subtract(shareVal);
         }
 
         // MP (Miss Payment / Farak)
@@ -622,7 +618,7 @@ public class WeeklyReceiptService {
         // Rule 2:
         // WEEKLY NET = Raw 7-day total (Mon..Sun sum in Standard mode) + (Magil Yene - Magil Dene)
         // TODAY'S PROFIT = Net AFTER weekly commission, weekly pagar, and weekly share (WITHOUT Magil Yene - Magil Dene)
-        BigDecimal weeklyNetVal = weeklyTotal.add(magilNet);
+        BigDecimal weeklyNetVal = weeklyTotal;
         String weeklyNetStatus = weeklyNetVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
         BigDecimal todaysProfitVal = afterShareSum;
         String todaysProfitStatus = todaysProfitVal.compareTo(BigDecimal.ZERO) >= 0 ? "YENE" : "DENE";
@@ -668,7 +664,7 @@ public class WeeklyReceiptService {
             if (isAnyShareApplied && shareVal.compareTo(BigDecimal.ZERO) > 0) {
                 sb.append("----------------------------------\n");
                 String afterShareStatus = afterShareSum.compareTo(BigDecimal.ZERO) >= 0 ? "yeṇe" : "dene";
-                String sign = currentBalBeforeShare.compareTo(BigDecimal.ZERO) >= 0 ? "-" : "+";
+                String sign = "-";
                 sb.append("*(").append(displayShareRatePct.stripTrailingZeros().toPlainString()).append("%) :-*             ").append(sign).append(fmt.format(shareVal)).append("\n");
                 sb.append("----------------------------------\n");
                 sb.append("*TOTAL :-*           ").append(fmt.format(afterShareSum.abs())).append(" ").append(afterShareStatus).append("\n");
